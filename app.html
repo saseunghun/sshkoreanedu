@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>사승훈T 국어 | 재원생 페이지</title>
+<link rel="icon" href="assets/logo.png">
+<link rel="stylesheet" href="css/style.css">
+<style>
+  .material-list { display: flex; flex-direction: column; gap: 10px; }
+  .material-item { display: flex; align-items: center; gap: 12px; padding: 14px 16px; }
+  .material-item .m-icon { width: 42px; height: 42px; border-radius: 10px; display: grid; place-items: center; font-weight: 900; flex: 0 0 auto; }
+  .m-note { background: var(--green-soft); color: var(--green-dark); }
+  .m-homework { background: #f8f0dd; color: #8a6a26; }
+  .m-video { background: var(--red-soft); color: var(--red); }
+  .material-item .m-title { font-weight: 800; }
+  .material-item .m-actions { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .video-box { position: relative; padding-top: 56.25%; background: #000; border-radius: 12px; overflow: hidden; }
+  .video-box iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .shorts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 14px; }
+  .short-card { padding: 0; overflow: hidden; cursor: pointer; }
+  .short-thumb { aspect-ratio: 9/12; background: #222 center / cover no-repeat; }
+  .short-body { padding: 10px 12px; font-weight: 700; font-size: 14px; }
+  .viewer .short-frame { max-width: 380px; margin: 0 auto; aspect-ratio: 9/16; }
+  .viewer .short-frame iframe { width: 100%; height: 100%; border: 0; border-radius: 12px; }
+  .cur-item { display: grid; grid-template-columns: 130px 1fr 1fr; gap: 14px; padding: 16px 18px; }
+  .cur-item h4 { margin: 0 0 6px; font-size: 13px; color: var(--muted); }
+  .cur-item p { margin: 0; white-space: pre-wrap; line-height: 1.65; }
+  .cur-next { border-left: 4px solid var(--gold); }
+  @media (max-width: 860px) { .cur-item { grid-template-columns: 1fr; gap: 8px; } }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <button class="menu-btn" onclick="document.querySelector('.side').classList.toggle('open')">☰</button>
+  <b>사승훈T 국어</b>
+</div>
+<div class="layout">
+  <aside class="side">
+    <div class="side-logo"><img src="assets/logo.png" alt=""><b>사승훈T 국어</b></div>
+    <div class="side-who">
+      <div class="who-name" id="whoName">-</div>
+      <div class="who-sub" id="whoSub">-</div>
+    </div>
+    <nav class="nav" id="nav">
+      <button data-page="reports" class="active">📋 TEST 결과 &amp; 피드백</button>
+      <button data-page="materials">📚 수업 자료 · 영상</button>
+      <button data-page="shorts">🎬 숏츠 모아보기</button>
+      <button data-page="quiz">✏️ 복습 QUIZ <span class="soon">준비 중</span></button>
+      <button data-page="progress">📈 학생 성취도 현황</button>
+      <button data-page="curriculum">🗓️ 수업 커리큘럼 일정</button>
+    </nav>
+    <div class="side-bottom">
+      <button class="btn btn-ghost btn-sm" data-page="password" id="pwNavBtn">비밀번호 변경</button>
+      <button class="btn btn-ghost btn-sm" onclick="SSH.signOut()">로그아웃</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <!-- TEST 결과 & 피드백 -->
+    <section data-section="reports">
+      <h1 class="page-title">TEST 결과 &amp; 피드백</h1>
+      <p class="page-desc">수업 TEST · 마무리 TEST · 클리닉 TEST 분석지를 날짜순으로 모아 두었습니다. 누르면 크게 볼 수 있어요.</p>
+      <div class="filter-row" id="reportFilter">
+        <button class="chip active" data-kind="all">전체</button>
+        <button class="chip" data-kind="lesson">수업 · 마무리 TEST</button>
+        <button class="chip" data-kind="clinic">클리닉 TEST</button>
+      </div>
+      <div class="report-grid" id="reportGrid"></div>
+    </section>
+
+    <!-- 수업 자료 -->
+    <section data-section="materials" hidden>
+      <h1 class="page-title">수업 자료 · 영상</h1>
+      <p class="page-desc">수업 자료 필기본, 숙제 해설, 수업 영상을 모아 두었습니다.</p>
+      <div class="filter-row" id="materialFilter">
+        <button class="chip active" data-kind="all">전체</button>
+        <button class="chip" data-kind="note">수업 자료 필기본</button>
+        <button class="chip" data-kind="homework">숙제 해설</button>
+        <button class="chip" data-kind="video">수업 영상</button>
+      </div>
+      <div class="material-list" id="materialList"></div>
+    </section>
+
+    <!-- 숏츠 -->
+    <section data-section="shorts" hidden>
+      <h1 class="page-title">숏츠 모아보기</h1>
+      <p class="page-desc">핵심 개념을 짧게 정리한 영상입니다. 주제별로 골라 보세요.</p>
+      <div class="filter-row" id="shortsFilter">
+        <button class="chip active" data-cat="all">전체</button>
+        <button class="chip" data-cat="문학">문학</button>
+        <button class="chip" data-cat="문법">문법</button>
+        <button class="chip" data-cat="독서">독서</button>
+        <button class="chip" data-cat="화법·작문">화법·작문</button>
+        <button class="chip" data-cat="기타">기타</button>
+      </div>
+      <div class="shorts-grid" id="shortsGrid"></div>
+    </section>
+
+    <!-- 복습 QUIZ -->
+    <section data-section="quiz" hidden>
+      <h1 class="page-title">복습 QUIZ</h1>
+      <p class="page-desc">내가 틀린 문제부터 다시 풀고, 전체 문제로 마무리하는 복습 공간입니다.</p>
+      <div class="card empty">복습 QUIZ는 곧 열립니다.<br>지금까지 본 수업 TEST · 마무리 TEST · 클리닉 TEST를 여기서 다시 풀 수 있게 준비하고 있어요.</div>
+    </section>
+
+    <!-- 성취도 -->
+    <section data-section="progress" hidden>
+      <h1 class="page-title">학생 성취도 현황</h1>
+      <p class="page-desc">TEST 결과를 한눈에 볼 수 있습니다.</p>
+      <div class="stat-row">
+        <div class="card stat"><div class="s-label">수업 TEST 평균</div><div class="s-value" id="avgPre">-</div><div class="s-sub" id="avgPreSub"></div></div>
+        <div class="card stat"><div class="s-label">마무리 TEST 평균</div><div class="s-value" id="avgPost">-</div><div class="s-sub" id="avgPostSub"></div></div>
+        <div class="card stat"><div class="s-label">클리닉 TEST 평균</div><div class="s-value" id="avgClinic">-</div><div class="s-sub" id="avgClinicSub"></div></div>
+      </div>
+      <div class="card"><b>정답률 변화</b><div class="chart-box" style="margin-top:12px"><canvas id="progressChart"></canvas></div><div class="empty" id="chartEmpty" hidden>아직 TEST 기록이 없습니다.</div></div>
+      <div class="grid-2 section-gap">
+        <div class="card"><b>자주 틀리는 유형</b><p class="muted small" style="margin:4px 0 14px">지금까지 체크된 오답 유형을 모았습니다.</p><div class="weak-list" id="weakList"></div></div>
+        <div class="card"><b>숙제 수행</b><p class="muted small" style="margin:4px 0 14px">숙제 완료 여부가 여기에 표시됩니다.</p><div id="homeworkBox" class="empty">숙제 체크 기능은 다음 업데이트에서 열립니다.</div></div>
+      </div>
+      <div class="card section-gap"><b>전체 기록</b><div class="tbl-wrap" style="margin-top:10px"><table class="tbl" id="progressTable"></table></div></div>
+    </section>
+
+    <!-- 커리큘럼 -->
+    <section data-section="curriculum" hidden>
+      <h1 class="page-title">수업 커리큘럼 일정</h1>
+      <p class="page-desc">매주 수업에서 배운 내용과 다음 수업에서 배울 내용입니다.</p>
+      <div id="curriculumList" class="material-list"></div>
+    </section>
+
+    <!-- 비밀번호 -->
+    <section data-section="password" hidden>
+      <h1 class="page-title">비밀번호 변경</h1>
+      <p class="page-desc">이 계정은 학생과 학부모님이 함께 사용합니다. 바꾼 비밀번호는 꼭 학부모님과 공유해 주세요.</p>
+      <div class="card" style="max-width:460px">
+        <form id="pwForm">
+          <label>새 비밀번호 (4자리 이상)</label>
+          <input id="pw1" type="password" minlength="4" required autocomplete="new-password">
+          <label>새 비밀번호 확인</label>
+          <input id="pw2" type="password" minlength="4" required autocomplete="new-password">
+          <button class="btn btn-main" style="margin-top:18px;width:100%">비밀번호 바꾸기</button>
+          <p class="muted small" style="margin-top:12px">비밀번호를 바꾸면 선생님께 변경 알림이 갑니다. 잊어버린 경우 선생님께 초기화를 요청하세요.</p>
+        </form>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="viewer" id="viewer" onclick="if(event.target===this)closeViewer()">
+  <div class="viewer-inner">
+    <div class="viewer-bar">
+      <a class="btn btn-sub btn-sm" id="viewerDownload" download hidden>이미지 저장</a>
+      <button class="btn btn-sub btn-sm" onclick="closeViewer()">닫기 ✕</button>
+    </div>
+    <div id="viewerBody"></div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/common.js"></script>
+<script src="js/youtube.js"></script>
+<script>
+let ME = null;
+let REPORTS = [];
+let MATERIALS = [];
+let SHORTS = [];
+const loaded = {};
+
+function showPage(page) {
+  document.querySelectorAll("[data-section]").forEach((s) => (s.hidden = s.dataset.section !== page));
+  document.querySelectorAll(".nav button, #pwNavBtn").forEach((b) => b.classList.toggle("active", b.dataset.page === page));
+  document.querySelector(".side").classList.remove("open");
+  window.scrollTo(0, 0);
+  if (!loaded[page]) { loaded[page] = true; loaders[page] && loaders[page](); }
+}
+
+function openViewer(html, downloadUrl, filename) {
+  document.getElementById("viewerBody").innerHTML = html;
+  const dl = document.getElementById("viewerDownload");
+  if (downloadUrl) { dl.href = downloadUrl; dl.download = filename || ""; dl.hidden = false; } else dl.hidden = true;
+  document.getElementById("viewer").classList.add("open");
+}
+function closeViewer() {
+  document.getElementById("viewer").classList.remove("open");
+  document.getElementById("viewerBody").innerHTML = "";
+}
+
+function pctBadges(r) {
+  const d = r.data || {};
+  const b = [];
+  if (r.kind === "lesson") {
+    if (d.pre) b.push(`<span class="badge badge-green">수업 ${d.pre.correct}/${d.pre.total} · ${d.pre.pct}%</span>`);
+    if (d.post) b.push(`<span class="badge badge-blue">마무리 ${d.post.correct}/${d.post.total} · ${d.post.pct}%</span>`);
+  } else if (r.kind === "clinic" && d.clinic) {
+    b.push(`<span class="badge badge-red">클리닉 ${d.clinic.correct}/${d.clinic.total} · ${d.clinic.pct}%</span>`);
+  }
+  return b.join("");
+}
+
+async function loadReports() {
+  const { data, error } = await SSH.sb.from("reports")
+    .select("id, kind, lesson_date, data, image_path, created_at")
+    .eq("student_id", ME.id).order("lesson_date", { ascending: false }).order("created_at", { ascending: false });
+  REPORTS = error ? [] : data;
+  REPORTS._urls = await SSH.signedUrls(REPORTS.map((r) => r.image_path));
+  renderReports("all");
+}
+
+function renderReports(kind) {
+  const grid = document.getElementById("reportGrid");
+  const list = REPORTS.filter((r) => kind === "all" || r.kind === kind);
+  if (!list.length) { grid.innerHTML = '<div class="card empty" style="grid-column:1/-1">아직 올라온 분석지가 없습니다.</div>'; return; }
+  grid.innerHTML = list.map((r) => {
+    const url = REPORTS._urls[r.image_path] || "";
+    return `<div class="card report-card" data-id="${r.id}">
+      <div class="report-thumb" style="background-image:url('${SSH.esc(url)}')"></div>
+      <div class="report-body">
+        <div class="r-date">${SSH.fmtDate(r.lesson_date)}</div>
+        <div class="muted small">${SSH.esc(SSH.kindLabel[r.kind] || "")}</div>
+        <div class="r-scores">${pctBadges(r)}</div>
+      </div></div>`;
+  }).join("");
+  grid.querySelectorAll(".report-card").forEach((el) => el.addEventListener("click", () => {
+    const r = REPORTS.find((x) => x.id === el.dataset.id);
+    const url = REPORTS._urls[r.image_path];
+    if (!url) { SSH.toast("이미지를 불러오지 못했습니다.", true); return; }
+    const name = `${ME.name} ${r.lesson_date} ${r.kind === "clinic" ? "클리닉" : "수업"} 분석지.png`;
+    openViewer(`<img src="${SSH.esc(url)}" alt="분석지">`, url, name);
+  }));
+}
+
+async function loadMaterials() {
+  const box = document.getElementById("materialList");
+  if (!ME.class_id) { box.innerHTML = '<div class="card empty">아직 반이 배정되지 않았습니다.</div>'; return; }
+  const { data } = await SSH.sb.from("materials").select("*").eq("class_id", ME.class_id)
+    .order("lesson_date", { ascending: false }).order("created_at", { ascending: false });
+  MATERIALS = data || [];
+  renderMaterials("all");
+}
+
+function renderMaterials(kind) {
+  const box = document.getElementById("materialList");
+  const list = MATERIALS.filter((m) => kind === "all" || m.kind === kind);
+  if (!list.length) { box.innerHTML = '<div class="card empty">아직 올라온 자료가 없습니다.</div>'; return; }
+  const label = { note: ["필기", "m-note"], homework: ["숙제", "m-homework"], video: ["영상", "m-video"] };
+  box.innerHTML = list.map((m) => `
+    <div class="card material-item">
+      <div class="m-icon ${label[m.kind][1]}">${label[m.kind][0]}</div>
+      <div><div class="m-title">${SSH.esc(m.title)}</div><div class="muted small">${SSH.fmtDate(m.lesson_date)}</div></div>
+      <div class="m-actions">
+        ${m.kind === "video"
+          ? `<button class="btn btn-main btn-sm" data-video="${m.id}">영상 보기</button>`
+          : `<button class="btn btn-main btn-sm" data-pdf="${m.id}">PDF 열기</button>`}
+      </div>
+    </div>`).join("");
+  box.querySelectorAll("[data-video]").forEach((b) => b.addEventListener("click", () => {
+    const m = MATERIALS.find((x) => x.id === b.dataset.video);
+    const src = SSH_YT.embed(m.url);
+    if (!src) { window.open(m.url, "_blank"); return; }
+    openViewer(`<div class="video-box"><iframe src="${SSH.esc(src)}" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture"></iframe></div>
+      <p style="color:#fff;font-weight:800">${SSH.esc(m.title)}</p>`);
+  }));
+  box.querySelectorAll("[data-pdf]").forEach((b) => b.addEventListener("click", async () => {
+    const m = MATERIALS.find((x) => x.id === b.dataset.pdf);
+    // 휴대폰(특히 아이폰)에서 새 창이 막히지 않도록 먼저 창을 연 뒤 주소를 넣음
+    const win = window.open("", "_blank");
+    const { data, error } = await SSH.sb.storage.from("materials").createSignedUrl(m.file_path, 3600);
+    if (error || !data) { if (win) win.close(); SSH.toast("파일을 열지 못했습니다.", true); return; }
+    if (win) win.location.href = data.signedUrl; else location.href = data.signedUrl;
+  }));
+}
+
+async function loadShorts() {
+  const { data } = await SSH.sb.from("shorts").select("*").order("created_at", { ascending: false });
+  SHORTS = data || [];
+  renderShorts("all");
+}
+
+function renderShorts(cat) {
+  const grid = document.getElementById("shortsGrid");
+  const list = SHORTS.filter((s) => cat === "all" || s.category === cat);
+  if (!list.length) { grid.innerHTML = '<div class="card empty" style="grid-column:1/-1">아직 올라온 숏츠가 없습니다.</div>'; return; }
+  grid.innerHTML = list.map((s) => `
+    <div class="card short-card" data-id="${s.id}">
+      <div class="short-thumb" style="background-image:url('${SSH.esc(SSH_YT.thumb(s.url))}')"></div>
+      <div class="short-body"><span class="badge badge-green">${SSH.esc(s.category)}</span><div style="margin-top:6px">${SSH.esc(s.title)}</div></div>
+    </div>`).join("");
+  grid.querySelectorAll(".short-card").forEach((el) => el.addEventListener("click", () => {
+    const s = SHORTS.find((x) => x.id === el.dataset.id);
+    const src = SSH_YT.embed(s.url);
+    if (!src) { window.open(s.url, "_blank"); return; }
+    openViewer(`<div class="short-frame"><iframe src="${SSH.esc(src)}" allowfullscreen allow="autoplay; encrypted-media"></iframe></div>`);
+  }));
+}
+
+function avg(arr) { return arr.length ? Math.round(arr.reduce((a, b) => a + b, 0) / arr.length) : null; }
+
+async function loadProgress() {
+  if (!loaded.reports) { loaded.reports = true; await loadReports(); }
+  const asc = [...REPORTS].sort((a, b) => a.lesson_date.localeCompare(b.lesson_date));
+  const lessons = asc.filter((r) => r.kind === "lesson");
+  const clinics = asc.filter((r) => r.kind === "clinic");
+  const pre = lessons.map((r) => r.data?.pre?.pct).filter((v) => v != null);
+  const post = lessons.map((r) => r.data?.post?.pct).filter((v) => v != null);
+  const cl = clinics.map((r) => r.data?.clinic?.pct).filter((v) => v != null);
+  const setStat = (id, arr) => {
+    const a = avg(arr);
+    document.getElementById(id).textContent = a == null ? "-" : a + "%";
+    document.getElementById(id + "Sub").textContent = arr.length ? `총 ${arr.length}회 · 최근 ${arr[arr.length - 1]}%` : "기록 없음";
+  };
+  setStat("avgPre", pre); setStat("avgPost", post); setStat("avgClinic", cl);
+
+  // 그래프
+  if (!asc.length || typeof Chart === "undefined") {
+    const empty = document.getElementById("chartEmpty");
+    if (asc.length) empty.textContent = "그래프를 불러오지 못했습니다. 잠시 후 새로고침해 주세요.";
+    empty.hidden = false;
+    document.querySelector(".chart-box").hidden = true;
+  } else {
+    const dates = [...new Set(asc.map((r) => r.lesson_date))];
+    const at = (kind, key) => dates.map((d) => {
+      const r = asc.filter((x) => x.kind === kind && x.lesson_date === d && x.data?.[key]).pop();
+      return r ? r.data[key].pct : null;
+    });
+    new Chart(document.getElementById("progressChart"), {
+      type: "line",
+      data: {
+        labels: dates.map((d) => d.slice(5).replace("-", "/")),
+        datasets: [
+          { label: "수업 TEST", data: at("lesson", "pre"), borderColor: "#456d47", backgroundColor: "#456d47", spanGaps: true, tension: .25 },
+          { label: "마무리 TEST", data: at("lesson", "post"), borderColor: "#5c7fa7", backgroundColor: "#5c7fa7", spanGaps: true, tension: .25 },
+          { label: "클리닉 TEST", data: at("clinic", "clinic"), borderColor: "#c84b4b", backgroundColor: "#c84b4b", spanGaps: true, tension: .25 },
+        ],
+      },
+      options: { maintainAspectRatio: false, scales: { y: { min: 0, max: 100, ticks: { callback: (v) => v + "%" } } }, plugins: { legend: { position: "bottom" } } },
+    });
+  }
+
+  // 자주 틀리는 유형
+  const count = {};
+  asc.forEach((r) => {
+    const d = r.data || {};
+    [d.pre, d.post, d.clinic].forEach((t) => (t?.types || []).forEach((name) => (count[name] = (count[name] || 0) + 1)));
+  });
+  const top = Object.entries(count).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  const max = top.length ? top[0][1] : 1;
+  document.getElementById("weakList").innerHTML = top.length
+    ? top.map(([n, c]) => `<div class="weak-item"><div><div class="small" style="font-weight:700">${SSH.esc(n)}</div><div class="weak-bar"><span style="width:${(c / max) * 100}%"></span></div></div><b>${c}회</b></div>`).join("")
+    : '<div class="empty">아직 체크된 오답 유형이 없습니다.</div>';
+
+  // 전체 기록 표
+  const rows = [...asc].reverse();
+  document.getElementById("progressTable").innerHTML =
+    "<tr><th>날짜</th><th>구분</th><th>결과</th></tr>" +
+    (rows.length ? rows.map((r) => `<tr><td>${SSH.fmtDate(r.lesson_date)}</td><td>${SSH.esc(SSH.kindLabel[r.kind] || "")}</td><td>${pctBadges(r)}</td></tr>`).join("")
+      : '<tr><td colspan="3" class="muted">기록이 없습니다.</td></tr>');
+}
+
+async function loadCurriculum() {
+  const box = document.getElementById("curriculumList");
+  if (!ME.class_id) { box.innerHTML = '<div class="card empty">아직 반이 배정되지 않았습니다.</div>'; return; }
+  const { data } = await SSH.sb.from("curriculum").select("*").eq("class_id", ME.class_id).order("lesson_date", { ascending: false });
+  if (!data || !data.length) { box.innerHTML = '<div class="card empty">아직 등록된 수업 일정이 없습니다.</div>'; return; }
+  box.innerHTML = data.map((c, i) => `
+    <div class="card cur-item ${i === 0 ? "cur-next" : ""}">
+      <div><b>${SSH.fmtDate(c.lesson_date)}</b>${i === 0 ? '<div><span class="badge badge-gold" style="margin-top:6px">최근 수업</span></div>' : ""}</div>
+      <div><h4>이번 수업에서 한 내용</h4><p>${SSH.esc(c.done_content || "-")}</p></div>
+      <div><h4>다음 수업에서 할 내용</h4><p>${SSH.esc(c.next_content || "-")}</p></div>
+    </div>`).join("");
+}
+
+const loaders = { reports: loadReports, materials: loadMaterials, shorts: loadShorts, progress: loadProgress, curriculum: loadCurriculum };
+
+(async function init() {
+  ME = await SSH.requireStudent();
+  if (!ME) return;
+  document.getElementById("whoName").textContent = `${ME.school || ""} ${ME.name}`.trim();
+  document.getElementById("whoSub").textContent = ME.classes?.name || "";
+
+  document.querySelectorAll(".nav button, #pwNavBtn").forEach((b) => b.addEventListener("click", () => showPage(b.dataset.page)));
+  const chipGroup = (id, attr, fn) => document.getElementById(id).addEventListener("click", (e) => {
+    const c = e.target.closest(".chip"); if (!c) return;
+    document.querySelectorAll(`#${id} .chip`).forEach((x) => x.classList.toggle("active", x === c));
+    fn(c.dataset[attr]);
+  });
+  chipGroup("reportFilter", "kind", renderReports);
+  chipGroup("materialFilter", "kind", renderMaterials);
+  chipGroup("shortsFilter", "cat", renderShorts);
+
+  document.getElementById("pwForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const p1 = document.getElementById("pw1").value.trim(), p2 = document.getElementById("pw2").value.trim();
+    if (p1.length < 4) { SSH.toast("4자리 이상 입력해 주세요.", true); return; }
+    if (p1 !== p2) { SSH.toast("두 비밀번호가 서로 다릅니다.", true); return; }
+    const { error } = await SSH.sb.auth.updateUser({ password: SSH.realPassword(p1) });
+    if (error) { SSH.toast("변경하지 못했습니다. 잠시 후 다시 시도해 주세요.", true); return; }
+    e.target.reset();
+    SSH.toast("비밀번호를 바꿨습니다. 학부모님께도 꼭 알려 주세요.");
+  });
+
+  showPage("reports");
+})();
+</script>
+</body>
+</html>
