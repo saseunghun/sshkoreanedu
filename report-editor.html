@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>[관리] 분석지 작성 | 사승훈T 국어</title>
+<link rel="icon" href="assets/logo.png">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/report.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700&display=swap">
+<style>
+  body { background: #f3efe8; }
+  .ed-top { display: flex; align-items: center; gap: 14px; padding: 14px 22px; background: #fffcf7; border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 20; flex-wrap: wrap; }
+  .ed-top h1 { font-family: "Noto Serif KR", serif; font-size: 20px; margin: 0; color: var(--green-dark); }
+  .kind-tabs { display: flex; gap: 6px; margin-left: 10px; }
+  .kind-tabs button { border: 1px solid #ddd1c2; background: #fff; border-radius: 999px; padding: 8px 16px; font-weight: 800; cursor: pointer; }
+  .kind-tabs button.active.lesson { background: var(--green-dark); color: #fff; border-color: var(--green-dark); }
+  .kind-tabs button.active.clinic { background: var(--red); color: #fff; border-color: var(--red); }
+  .ed-wrap { padding: 16px 22px 40px; }
+  .settings { display: grid; grid-template-columns: 180px 160px 1fr 1fr; gap: 0 14px; padding: 6px 18px 16px; }
+  .settings label { margin-top: 10px; }
+  .settings textarea { min-height: 64px; resize: vertical; }
+  .totals { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+  .ed-grid { display: grid; grid-template-columns: 230px 440px minmax(0, 1fr); gap: 16px; margin-top: 16px; align-items: start; }
+  .stu-list { padding: 10px; position: sticky; top: 76px; }
+  .stu-item { display: flex; align-items: center; gap: 8px; padding: 10px 10px; border-radius: 10px; cursor: pointer; font-weight: 700; }
+  .stu-item:hover { background: #f5f0e7; }
+  .stu-item.active { background: var(--green-soft); outline: 2px solid var(--green); }
+  .clinic-mode .stu-item.active { background: var(--red-soft); outline-color: var(--red); }
+  .stu-item .st { margin-left: auto; font-size: 11.5px; font-weight: 800; padding: 2px 8px; border-radius: 99px; }
+  .st.empty { color: #aaa; } .st.dirty { background: #fff3d6; color: #8a6a26; } .st.uploaded { background: #e6f2e3; color: #2f5938; }
+  .form-card { padding: 16px 18px; }
+  .test-block { border: 1px solid #e6ddcf; border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; background: #fff; }
+  .test-block h3 { margin: 0 0 10px; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+  .test-block.pre h3 { color: var(--green-dark); } .test-block.post h3 { color: #3f628b; } .clinic-mode .test-block h3 { color: var(--red); }
+  .score-row { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; align-items: end; }
+  .score-row label { margin-top: 0; }
+  .stepper { display: flex; align-items: center; gap: 6px; }
+  .stepper button { width: 34px; height: 38px; border-radius: 8px; border: 1px solid #ddd; background: #faf7f1; font-size: 18px; cursor: pointer; }
+  .stepper input { text-align: center; font-weight: 800; }
+  .stepper .of { white-space: nowrap; color: var(--muted); font-weight: 700; }
+  .type-groups { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .type-groups b { font-size: 12px; color: var(--muted); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  .tchip { border: 1px solid #ddd1c2; background: #fff; border-radius: 999px; padding: 6px 11px; font-size: 12.5px; font-weight: 700; cursor: pointer; color: #4c4f4a; }
+  .tchip.on { background: var(--green-dark); color: #fff; border-color: var(--green-dark); }
+  .test-block.post .tchip.on { background: var(--blue); border-color: var(--blue); }
+  .clinic-mode .tchip.on { background: var(--red); border-color: var(--red); }
+  .seg { display: flex; gap: 6px; }
+  .seg button { flex: 1; border: 1px solid #ddd1c2; background: #fff; border-radius: 9px; padding: 9px 4px; font-weight: 800; cursor: pointer; font-size: 13px; }
+  .seg button.on[data-v="done"] { background: #2f5938; color: #fff; } .seg button.on[data-v="partial"] { background: #c9a96a; color: #fff; }
+  .seg button.on[data-v="missing"] { background: var(--red); color: #fff; } .seg button.on[data-v=""] { background: #888; color: #fff; }
+  .fb-tools { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; }
+  .fb-tools label { margin: 0; }
+  #fFeedback { min-height: 200px; line-height: 1.6; font-size: 13.5px; }
+  #fNote { min-height: 60px; }
+  .form-actions { display: flex; gap: 8px; margin-top: 14px; }
+  .form-actions .btn { flex: 1; padding: 12px; }
+  .preview-col { position: sticky; top: 76px; min-width: 0; max-height: calc(100vh - 90px); overflow: auto; }
+  .preview-box { width: 100%; overflow: hidden; border-radius: 12px; }
+  .preview-scale { transform-origin: top left; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 6px; line-height: 1.5; }
+  .bulk { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+  .empty-pick { padding: 60px 20px; text-align: center; color: var(--muted); }
+  @media (max-width: 1400px) { .ed-grid { grid-template-columns: 210px minmax(0, 1fr); } .preview-col { grid-column: 1 / -1; position: static; max-height: none; } }
+  @media (max-width: 900px) { .settings { grid-template-columns: 1fr 1fr; } .ed-grid { grid-template-columns: 1fr; } .stu-list { position: static; } }
+</style>
+</head>
+<body>
+<div class="ed-top">
+  <a class="btn btn-ghost btn-sm" href="admin.html">← 관리 화면</a>
+  <h1>분석지 작성</h1>
+  <div class="kind-tabs">
+    <button class="lesson active" data-kind="lesson">수업 TEST · 마무리 TEST</button>
+    <button class="clinic" data-kind="clinic">클리닉 TEST</button>
+  </div>
+  <span class="muted small" id="saveState" style="margin-left:auto"></span>
+</div>
+
+<div class="ed-wrap" id="edWrap">
+  <div class="card" style="padding:4px 0 0">
+    <div class="settings">
+      <div><label>반</label><select id="sClass"></select></div>
+      <div><label>수업일</label><input id="sDate" type="date"></div>
+      <div><label id="lessonLabel">당일 수업 내용 (반 공통)</label><textarea id="sLesson" placeholder="(1) &#10;(2) "></textarea></div>
+      <div>
+        <div class="totals" id="totalsLesson">
+          <div><label>수업 TEST 문항 수</label><input id="tPre" type="number" min="1" value="10"></div>
+          <div><label>마무리 TEST 문항 수</label><input id="tPost" type="number" min="1" value="5"></div>
+          <div><label>수업 TEST 문제 연결 <span class="muted">(QUIZ)</span></label><select id="linkPre"></select></div>
+          <div><label>마무리 TEST 문제 연결</label><select id="linkPost"></select></div>
+        </div>
+        <div class="totals" id="totalsClinic" hidden>
+          <div><label>클리닉 TEST 문항 수</label><input id="tClinic" type="number" min="1" value="10"></div>
+          <div><label>클리닉 TEST 문제 연결</label><select id="linkClinic"></select></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="ed-grid">
+    <div class="card stu-list">
+      <div class="muted small" style="padding:4px 6px 8px;font-weight:800">학생 목록</div>
+      <div id="stuList"></div>
+      <div class="bulk">
+        <button class="btn btn-main" id="bulkBtn">작성한 학생 모두 올리기</button>
+        <div class="hint">'작성 중' 학생의 분석지를 한 번에 PNG로 만들어 각 학생 계정에 올립니다.</div>
+      </div>
+    </div>
+
+    <div class="card form-card" id="formCard">
+      <div class="empty-pick">왼쪽에서 학생을 선택해 주세요.</div>
+    </div>
+
+    <div class="preview-col">
+      <div class="muted small" style="font-weight:800;margin-bottom:6px">미리보기 (학생·학부모에게 보이는 분석지)</div>
+      <div class="preview-box" id="previewBox"><div class="preview-scale" id="previewScale"></div></div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/config.js"></script>
+<script src="js/common.js"></script>
+<script src="js/feedback-data.js"></script>
+<script src="js/report.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+let KIND = "lesson";
+let CLASSES = [], STUDENTS = [], TESTS = [];
+let current = null;          // 선택한 학생 id
+let drafts = {};             // 학생 id → 작성 내용
+let history = {};            // 학생 id → 이전 기록(오래된 순)
+let existing = {};           // 학생 id → 이미 올린 분석지 {id, image_path}
+const CATS = ["문학", "문법", "독서, 화법, 작문"];
+
+const stuOf = (id) => STUDENTS.find((s) => s.id === id);
+const classStudents = () => STUDENTS.filter((s) => s.class_id === $("sClass").value);
+const draftKey = () => `ssh-draft|${KIND}|${$("sClass").value}|${$("sDate").value}`;
+const testKeys = () => (KIND === "lesson" ? ["pre", "post"] : ["clinic"]);
+const totalOf = (k) => Math.max(1, parseInt($({ pre: "tPre", post: "tPost", clinic: "tClinic" }[k]).value || "1", 10));
+
+function blankDraft() {
+  const d = { status: "empty", homework: "", feedback: "", feedbackEdited: false, note: "", prevWrong: "" };
+  testKeys().forEach((k) => (d[k] = { correct: totalOf(k), nums: [], types: [], extraWrong: "" }));
+  return d;
+}
+function draftOf(id) { return (drafts[id] = drafts[id] || blankDraft()); }
+
+function persist() {
+  try {
+    localStorage.setItem(draftKey(), JSON.stringify({ drafts, lesson: $("sLesson").value, totals: { pre: $("tPre").value, post: $("tPost").value, clinic: $("tClinic").value } }));
+    $("saveState").textContent = "작성 내용이 이 컴퓨터에 자동 저장됩니다";
+  } catch (e) {}
+}
+
+// 학생 데이터 → 분석지에 들어갈 데이터
+function reportData(id) {
+  const s = stuOf(id), d = draftOf(id);
+  const out = { school: s.school || "", grade: s.grade || "", student: s.name, date: $("sDate").value, lesson: $("sLesson").value.trim(),
+    homework: KIND === "lesson" ? d.homework : undefined, feedback: d.feedback, note: d.note, prevWrong: KIND === "clinic" ? d.prevWrong : undefined };
+  testKeys().forEach((k) => {
+    const t = d[k], total = totalOf(k), correct = Math.min(Math.max(0, t.correct), total);
+    const wrongLines = [...t.types, ...t.extraWrong.split("\n").map((x) => x.trim()).filter(Boolean)];
+    out[k] = { total, correct, pct: Math.round((correct / total) * 100), types: [...t.types], nums: [...t.nums], extraWrong: t.extraWrong,
+      wrong: wrongLines.map((w, i) => `(${i + 1}) ${w}`).join("\n\n") };
+  });
+  return out;
+}
+
+
+function extras(id) {
+  const d = reportData(id);
+  return { history: history[id] || [], repeated: SSHR.repeated(KIND, history[id], d), avg: null };
+}
+
+/* ---------- 학생 목록 ---------- */
+function renderList() {
+  const list = classStudents();
+  $("stuList").innerHTML = list.length ? list.map((s) => {
+    const st = drafts[s.id]?.status || (existing[s.id] ? "uploaded" : "empty");
+    const label = { empty: "미작성", dirty: "작성 중", uploaded: "올림 ✓" }[st];
+    return `<div class="stu-item ${s.id === current ? "active" : ""}" data-id="${s.id}">${SSH.esc(s.name)}<span class="st ${st}">${label}</span></div>`;
+  }).join("") : '<div class="muted small" style="padding:10px">이 반에 등록된 학생이 없습니다.</div>';
+  const n = list.filter((s) => drafts[s.id]?.status === "dirty").length;
+  $("bulkBtn").textContent = n ? `작성한 학생 모두 올리기 (${n}명)` : "작성한 학생 모두 올리기";
+  $("bulkBtn").disabled = !n;
+}
+
+/* ---------- 학생 입력 폼 ---------- */
+function typeChips(k, d) {
+  return `<div class="type-groups">${CATS.map((cat) => `<div><b>${cat}</b><div class="chips">${
+    WRONG_TYPES.filter((t) => t.category === cat).map((t) =>
+      `<button type="button" class="tchip ${d[k].types.includes(t.type) ? "on" : ""}" data-k="${k}" data-type="${SSH.esc(t.type)}">${SSH.esc(t.type)}</button>`).join("")
+  }</div></div>`).join("")}</div>`;
+}
+
+function testBlock(k, d, title) {
+  const total = totalOf(k);
+  return `<div class="test-block ${k}"><h3>${title}</h3>
+    <div class="score-row">
+      <div><label>맞은 문항 수</label><div class="stepper"><button type="button" data-step="-1" data-k="${k}">−</button>
+        <input type="number" min="0" max="${total}" value="${Math.min(d[k].correct, total)}" data-correct="${k}"><span class="of">/ ${total}</span>
+        <button type="button" data-step="1" data-k="${k}">+</button></div></div>
+      <div><label>틀린 문항 번호</label><input data-nums="${k}" placeholder="예) 3, 7" value="${d[k].nums.join(", ")}"></div>
+    </div>
+    <div class="hint">틀린 번호를 넣으면 맞은 문항 수가 자동으로 계산되고, 연결된 QUIZ에서 이 학생에게 '내가 틀린 문제'로 나옵니다.</div>
+    ${typeChips(k, d)}
+    <label>기타 오답 메모 <span class="muted">(유형 목록에 없는 내용, 줄마다 1개)</span></label>
+    <textarea data-extra="${k}" style="min-height:44px">${SSH.esc(d[k].extraWrong)}</textarea>
+  </div>`;
+}
+
+function renderForm() {
+  if (!current) { $("formCard").innerHTML = '<div class="empty-pick">왼쪽에서 학생을 선택해 주세요.</div>'; $("previewScale").innerHTML = ""; return; }
+  const s = stuOf(current), d = draftOf(current);
+  const hw = KIND === "lesson" ? `<label>숙제</label><div class="seg" id="hwSeg">${[["done", "완료"], ["partial", "일부"], ["missing", "미완료"], ["", "해당 없음"]]
+    .map(([v, t]) => `<button type="button" data-v="${v}" class="${d.homework === v ? "on" : ""}">${t}</button>`).join("")}</div>
+    <div class="hint">포도알은 '포도알 · 상품' 메뉴에서 직접 주세요. 여기서 체크한 숙제 상태가 그 화면에 참고로 보입니다.</div>` : "";
+  const prev = KIND === "clinic" ? `<label>지난 클리닉 TEST 주요 오답 <span class="muted">(자동으로 불러옴, 수정 가능)</span></label><textarea id="fPrev" style="min-height:60px">${SSH.esc(d.prevWrong)}</textarea>` : "";
+  $("formCard").innerHTML = `
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+      <div style="font-size:20px;font-weight:900">${SSH.esc(s.name)}</div><div class="muted small">${SSH.esc(s.school || "")} ${SSH.esc(s.grade || "")}</div>
+      ${existing[current] ? '<span class="badge badge-green" style="margin-left:auto">이미 올린 분석지 있음 · 다시 올리면 바뀜</span>' : ""}
+    </div>
+    ${KIND === "lesson" ? testBlock("pre", d, "수업 TEST") + testBlock("post", d, "마무리 TEST") : testBlock("clinic", d, "클리닉 TEST")}
+    ${hw}${prev}
+    <div class="fb-tools"><label>사승훈T 피드백</label><button type="button" class="btn btn-sub btn-sm" id="fbAuto">↻ 오답 유형으로 다시 만들기</button></div>
+    <textarea id="fFeedback" placeholder="오답 유형을 고르면 자동으로 작성됩니다. 직접 고쳐도 됩니다.">${SSH.esc(d.feedback)}</textarea>
+    <label>선생님 한마디 <span class="muted">(피드백 아래 따로 강조되어 표시)</span></label>
+    <textarea id="fNote" placeholder="예) 오늘 수업 집중도가 정말 좋았어! 다음 주도 이대로 가자.">${SSH.esc(d.note)}</textarea>
+    <div class="form-actions">
+      <button class="btn btn-main" id="uploadOne">⬆ 이 학생 올리기</button>
+      <button class="btn btn-sub" id="nextStu">다음 학생 →</button>
+    </div>`;
+  bindForm();
+  renderPreview();
+}
+
+function touch() {
+  const d = draftOf(current);
+  d.status = "dirty";
+  persist(); renderList(); renderPreview();
+}
+
+function autoFeedback(force) {
+  const d = draftOf(current);
+  if (d.feedbackEdited && !force) return;
+  d.feedback = SSHR.buildFeedback(KIND, reportData(current));
+  d.feedbackEdited = false;
+  if ($("fFeedback")) $("fFeedback").value = d.feedback;
+}
+
+function bindForm() {
+  const d = draftOf(current);
+  const fc = $("formCard");
+  fc.querySelectorAll("[data-step]").forEach((b) => b.addEventListener("click", () => {
+    const k = b.dataset.k, t = d[k];
+    t.correct = Math.min(totalOf(k), Math.max(0, t.correct + Number(b.dataset.step)));
+    fc.querySelector(`[data-correct="${k}"]`).value = t.correct; touch();
+  }));
+  fc.querySelectorAll("[data-correct]").forEach((inp) => inp.addEventListener("input", () => {
+    d[inp.dataset.correct].correct = Math.min(totalOf(inp.dataset.correct), Math.max(0, parseInt(inp.value || "0", 10))); touch();
+  }));
+  fc.querySelectorAll("[data-nums]").forEach((inp) => inp.addEventListener("input", () => {
+    const k = inp.dataset.nums, total = totalOf(k);
+    const nums = [...new Set((inp.value.match(/\d+/g) || []).map(Number).filter((n) => n >= 1 && n <= total))].sort((a, b) => a - b);
+    d[k].nums = nums;
+    if (inp.value.trim()) { d[k].correct = total - nums.length; fc.querySelector(`[data-correct="${k}"]`).value = d[k].correct; }
+    touch();
+  }));
+  fc.querySelectorAll(".tchip").forEach((b) => b.addEventListener("click", () => {
+    const t = d[b.dataset.k].types, name = b.dataset.type;
+    const i = t.indexOf(name); if (i >= 0) t.splice(i, 1); else t.push(name);
+    b.classList.toggle("on", i < 0);
+    autoFeedback(false); touch();
+  }));
+  fc.querySelectorAll("[data-extra]").forEach((ta) => ta.addEventListener("input", () => { d[ta.dataset.extra].extraWrong = ta.value; touch(); }));
+  if ($("hwSeg")) $("hwSeg").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    d.homework = b.dataset.v; $("hwSeg").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); touch();
+  });
+  if ($("fPrev")) $("fPrev").addEventListener("input", (e) => { d.prevWrong = e.target.value; touch(); });
+  $("fFeedback").addEventListener("input", (e) => { d.feedback = e.target.value; d.feedbackEdited = true; touch(); });
+  $("fNote").addEventListener("input", (e) => { d.note = e.target.value; touch(); });
+  $("fbAuto").addEventListener("click", () => { autoFeedback(true); touch(); });
+  $("uploadOne").addEventListener("click", async () => {
+    const btn = $("uploadOne"); btn.disabled = true; btn.textContent = "올리는 중...";
+    try { await uploadStudent(current); SSH.toast(`${stuOf(current).name} 학생 분석지를 올렸습니다.`); goNext(); }
+    catch (err) { SSH.toast("올리지 못했습니다: " + err.message, true); }
+    finally { if ($("uploadOne")) { $("uploadOne").disabled = false; $("uploadOne").textContent = "⬆ 이 학생 올리기"; } }
+  });
+  $("nextStu").addEventListener("click", goNext);
+}
+
+function goNext() {
+  const ids = classStudents().map((s) => s.id);
+  const i = ids.indexOf(current);
+  current = i >= 0 && i < ids.length - 1 ? ids[i + 1] : current;
+  renderList(); renderForm();
+}
+
+function renderPreview() {
+  if (!current) return;
+  const box = $("previewBox"), sc = $("previewScale");
+  sc.innerHTML = SSHR.render(KIND, reportData(current), extras(current));
+  const scale = Math.min(1, box.clientWidth / 980);
+  sc.style.transform = `scale(${scale})`;
+  box.style.height = sc.firstElementChild.offsetHeight * scale + "px";
+}
+
+/* ---------- 올리기 ---------- */
+async function uploadStudent(id) {
+  const date = $("sDate").value, classId = $("sClass").value;
+  if (!date) throw new Error("수업일을 입력해 주세요.");
+  const d = draftOf(id);
+  if (!d.feedback && !d.feedbackEdited) d.feedback = SSHR.buildFeedback(KIND, reportData(id));
+  const data = reportData(id);
+  const blob = await SSHR.capture(KIND, data, extras(id));
+  if (!blob) throw new Error("이미지를 만들지 못했습니다.");
+
+  const path = `${id}/${date}_${KIND}_${Date.now()}.png`;
+  const up = await SSH.sb.storage.from("reports").upload(path, blob, { contentType: "image/png" });
+  if (up.error) throw new Error(up.error.message);
+  const row = { student_id: id, kind: KIND, lesson_date: date, data, image_path: path, updated_at: new Date().toISOString() };
+  const ex = existing[id];
+  const res = ex ? await SSH.sb.from("reports").update(row).eq("id", ex.id).select("id").single()
+                 : await SSH.sb.from("reports").insert(row).select("id").single();
+  if (res.error) { await SSH.sb.storage.from("reports").remove([path]); throw new Error(res.error.message); }
+  if (ex?.image_path) await SSH.sb.storage.from("reports").remove([ex.image_path]);
+  existing[id] = { id: res.data.id, image_path: path };
+
+  // 틀린 문제 번호 → 복습 QUIZ 연결
+  const links = KIND === "lesson" ? { pre: $("linkPre").value, post: $("linkPost").value } : { clinic: $("linkClinic").value };
+  for (const [k, testId] of Object.entries(links)) {
+    if (testId) await SSH.sb.from("test_wrongs").upsert({ test_id: testId, student_id: id, wrong_numbers: data[k].nums }, { onConflict: "test_id,student_id" });
+  }
+
+  // 숙제 체크
+  if (KIND === "lesson") {
+    const [, m, day] = date.split("-").map(Number);
+    const hw = await SSH.sb.from("homeworks").upsert({ class_id: classId, lesson_date: date, title: `${m}월 ${day}일 숙제` }, { onConflict: "class_id,lesson_date" }).select("id").single();
+    if (!hw.error && hw.data) {
+      const hwId = hw.data.id, ref = "hw:" + hwId;
+      if (d.homework) await SSH.sb.from("homework_checks").upsert({ homework_id: hwId, student_id: id, status: d.homework }, { onConflict: "homework_id,student_id" });
+      else await SSH.sb.from("homework_checks").delete().eq("homework_id", hwId).eq("student_id", id);
+    }
+  }
+  d.status = "uploaded";
+  persist(); renderList();
+}
+
+$("bulkBtn").addEventListener("click", async () => {
+  const ids = classStudents().map((s) => s.id).filter((id) => drafts[id]?.status === "dirty");
+  if (!ids.length || !confirm(`${ids.length}명의 분석지를 올릴까요?`)) return;
+  const btn = $("bulkBtn"); btn.disabled = true;
+  let ok = 0;
+  for (const [i, id] of ids.entries()) {
+    btn.textContent = `올리는 중... (${i + 1}/${ids.length})`;
+    try { await uploadStudent(id); ok++; } catch (err) { SSH.toast(`${stuOf(id).name}: ${err.message}`, true); }
+  }
+  SSH.toast(`${ok}명의 분석지를 올렸습니다.`);
+  renderList(); if (current) renderForm();
+});
+
+/* ---------- 반·날짜가 바뀌면 불러오기 ---------- */
+async function loadContext() {
+  current = null; drafts = {}; history = {}; existing = {};
+  const date = $("sDate").value, ids = classStudents().map((s) => s.id);
+  // 이 컴퓨터에 저장된 작성 내용
+  try {
+    const saved = JSON.parse(localStorage.getItem(draftKey()) || "null");
+    if (saved) { drafts = saved.drafts || {}; $("sLesson").value = saved.lesson || ""; if (saved.totals) { $("tPre").value = saved.totals.pre; $("tPost").value = saved.totals.post; $("tClinic").value = saved.totals.clinic; } }
+    else $("sLesson").value = "";
+  } catch (e) {}
+  if (ids.length && date) {
+    const { data } = await SSH.sb.from("reports").select("id, student_id, lesson_date, data, image_path")
+      .in("student_id", ids).eq("kind", KIND).lte("lesson_date", date).order("lesson_date", { ascending: true });
+    (data || []).forEach((r) => {
+      if (r.lesson_date === date) {
+        existing[r.student_id] = { id: r.id, image_path: r.image_path };
+        // 이 컴퓨터에 작성 내용이 없으면 올린 내용을 불러와 수정할 수 있게
+        if (!drafts[r.student_id]) {
+          const d = r.data || {}, nd = blankDraft();
+          testKeys().forEach((k) => { if (d[k]) nd[k] = { correct: d[k].correct, nums: d[k].nums || [], types: d[k].types || [], extraWrong: d[k].extraWrong || "" }; });
+          Object.assign(nd, { homework: d.homework || "", feedback: d.feedback || "", feedbackEdited: true, note: d.note || "", prevWrong: d.prevWrong || "", status: "uploaded" });
+          drafts[r.student_id] = nd;
+          if (d.lesson && !$("sLesson").value) $("sLesson").value = d.lesson;
+          testKeys().forEach((k) => { if (d[k]?.total) $({ pre: "tPre", post: "tPost", clinic: "tClinic" }[k]).value = d[k].total; });
+        }
+      } else {
+        (history[r.student_id] = history[r.student_id] || []).push({ date: r.lesson_date, ...(r.data || {}) });
+      }
+    });
+    // 클리닉: 지난 클리닉 주요 오답 자동 채우기
+    if (KIND === "clinic") ids.forEach((id) => {
+      const last = (history[id] || []).slice(-1)[0];
+      const d = draftOf(id);
+      if (!d.prevWrong && last?.clinic?.wrong) d.prevWrong = last.clinic.wrong;
+    });
+  }
+  await loadTests();
+  renderList(); renderForm();
+}
+
+async function loadTests() {
+  const { data } = await SSH.sb.from("tests").select("id, kind, title, test_date, class_id").order("test_date", { ascending: false }).limit(100);
+  TESTS = data || [];
+  const cls = $("sClass").value, date = $("sDate").value;
+  const fill = (sel, kind) => {
+    const list = TESTS.filter((t) => t.kind === kind && (t.class_id === cls || !t.class_id));
+    sel.innerHTML = '<option value="">연결 안 함</option>' + list.map((t) => `<option value="${t.id}">${SSH.esc(t.title)} (${t.test_date.slice(5)})</option>`).join("");
+    const same = list.find((t) => t.test_date === date && t.class_id === cls);
+    if (same) sel.value = same.id;
+  };
+  fill($("linkPre"), "lesson"); fill($("linkPost"), "final"); fill($("linkClinic"), "clinic");
+}
+
+function setKind(k) {
+  KIND = k;
+  document.querySelectorAll(".kind-tabs button").forEach((b) => b.classList.toggle("active", b.dataset.kind === k));
+  $("edWrap").classList.toggle("clinic-mode", k === "clinic");
+  $("totalsLesson").hidden = k !== "lesson"; $("totalsClinic").hidden = k !== "clinic";
+  $("lessonLabel").textContent = k === "lesson" ? "당일 수업 내용 (반 공통)" : "클리닉 TEST 시험 범위";
+  loadContext();
+}
+
+(async function init() {
+  if (!(await SSH.requireTeacher())) return;
+  const [{ data: cls }, { data: sts }] = await Promise.all([
+    SSH.sb.from("classes").select("*").order("sort_order"),
+    SSH.sb.from("students").select("id, name, school, grade, class_id").eq("active", true).order("name"),
+  ]);
+  CLASSES = cls || []; STUDENTS = sts || [];
+  $("sClass").innerHTML = CLASSES.map((c) => `<option value="${c.id}">${SSH.esc(c.name)}</option>`).join("");
+  $("sDate").value = SSH.today();
+  document.querySelectorAll(".kind-tabs button").forEach((b) => b.addEventListener("click", () => setKind(b.dataset.kind)));
+  $("sClass").addEventListener("change", loadContext);
+  $("sDate").addEventListener("change", loadContext);
+  $("sLesson").addEventListener("input", () => { persist(); renderPreview(); });
+  ["tPre", "tPost", "tClinic"].forEach((id) => $(id).addEventListener("input", () => { persist(); renderForm(); }));
+  $("stuList").addEventListener("click", (e) => {
+    const it = e.target.closest(".stu-item"); if (!it) return;
+    current = it.dataset.id; renderList(); renderForm();
+  });
+  window.addEventListener("resize", renderPreview);
+  const q = new URLSearchParams(location.search);
+  if (q.get("kind") === "clinic") setKind("clinic"); else loadContext();
+})();
+</script>
+</body>
+</html>

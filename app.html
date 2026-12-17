@@ -46,7 +46,8 @@
       <button data-page="reports" class="active">📋 TEST 결과 &amp; 피드백</button>
       <button data-page="materials">📚 수업 자료 · 영상</button>
       <button data-page="shorts">🎬 숏츠 모아보기</button>
-      <button data-page="quiz">✏️ 복습 QUIZ <span class="soon">준비 중</span></button>
+      <button data-page="quiz">✏️ 복습 QUIZ</button>
+      <button data-page="grape">🍇 포도알 · 사승훈T 키우기</button>
       <button data-page="progress">📈 학생 성취도 현황</button>
       <button data-page="curriculum">🗓️ 수업 커리큘럼 일정</button>
     </nav>
@@ -61,6 +62,7 @@
     <section data-section="reports">
       <h1 class="page-title">TEST 결과 &amp; 피드백</h1>
       <p class="page-desc">수업 TEST · 마무리 TEST · 클리닉 TEST 분석지를 날짜순으로 모아 두었습니다. 누르면 크게 볼 수 있어요.</p>
+      <div class="card mini-grape" id="miniGrape" hidden></div>
       <div class="filter-row" id="reportFilter">
         <button class="chip active" data-kind="all">전체</button>
         <button class="chip" data-kind="lesson">수업 · 마무리 TEST</button>
@@ -101,7 +103,23 @@
     <section data-section="quiz" hidden>
       <h1 class="page-title">복습 QUIZ</h1>
       <p class="page-desc">내가 틀린 문제부터 다시 풀고, 전체 문제로 마무리하는 복습 공간입니다.</p>
-      <div class="card empty">복습 QUIZ는 곧 열립니다.<br>지금까지 본 수업 TEST · 마무리 TEST · 클리닉 TEST를 여기서 다시 풀 수 있게 준비하고 있어요.</div>
+      <p class="muted small" style="margin:-10px 0 16px">QUIZ를 끝까지 풀면 완료 기록이 남고, 사승훈T가 확인한 뒤 포도알 🍇을 줘요.</p>
+      <div class="quiz-list" id="quizList"></div>
+    </section>
+
+    <!-- 포도알 -->
+    <section data-section="grape" hidden>
+      <h1 class="page-title">포도알 · 사승훈T 키우기</h1>
+      <p class="page-desc">포도알을 모으면 알에서 깨어난 사승훈T가 단계별로 자라고, 단계를 올릴 때마다 선물을 받아요!</p>
+      <div id="prizeBanner"></div>
+      <div class="grape-wrap">
+        <div class="card grape-card"><h3 id="bunchTitle">다음 단계까지</h3><div id="bunchBox"></div><div class="grape-count" id="bunchCount"></div><div class="muted small" id="bunchSub"></div></div>
+        <div class="card grape-card"><h3>나의 사승훈T</h3><div id="charBox"></div><div class="lv-name" id="lvName"></div>
+          <div class="lv-bar"><span id="lvBar"></span></div><div class="muted small" id="lvSub"></div></div>
+      </div>
+      <div class="card section-gap"><b>포도알 받는 방법</b><div class="howto" id="howto"></div></div>
+      <div class="card section-gap"><b>단계별 성장과 선물</b><p class="muted small" style="margin:4px 0 12px">누적 포도알로 단계가 올라가요. 단계가 올라가면 사승훈T에게 선물을 받을 수 있어요.</p><div class="ladder" id="ladder"></div></div>
+      <div class="card section-gap"><b>포도알 기록</b><div class="tbl-wrap" style="margin-top:10px"><table class="tbl" id="rewardTable"></table></div></div>
     </section>
 
     <!-- 성취도 -->
@@ -116,7 +134,7 @@
       <div class="card"><b>정답률 변화</b><div class="chart-box" style="margin-top:12px"><canvas id="progressChart"></canvas></div><div class="empty" id="chartEmpty" hidden>아직 TEST 기록이 없습니다.</div></div>
       <div class="grid-2 section-gap">
         <div class="card"><b>자주 틀리는 유형</b><p class="muted small" style="margin:4px 0 14px">지금까지 체크된 오답 유형을 모았습니다.</p><div class="weak-list" id="weakList"></div></div>
-        <div class="card"><b>숙제 수행</b><p class="muted small" style="margin:4px 0 14px">숙제 완료 여부가 여기에 표시됩니다.</p><div id="homeworkBox" class="empty">숙제 체크 기능은 다음 업데이트에서 열립니다.</div></div>
+        <div class="card"><b>숙제 수행</b><p class="muted small" style="margin:4px 0 14px">숙제 완료 여부가 여기에 표시됩니다.</p><div id="homeworkBox"></div></div>
       </div>
       <div class="card section-gap"><b>전체 기록</b><div class="tbl-wrap" style="margin-top:10px"><table class="tbl" id="progressTable"></table></div></div>
     </section>
@@ -161,6 +179,8 @@
 <script src="js/config.js"></script>
 <script src="js/common.js"></script>
 <script src="js/youtube.js"></script>
+<script src="js/quiz.js"></script>
+<script src="js/grape.js"></script>
 <script>
 let ME = null;
 let REPORTS = [];
@@ -251,7 +271,7 @@ function renderMaterials(kind) {
       <div><div class="m-title">${SSH.esc(m.title)}</div><div class="muted small">${SSH.fmtDate(m.lesson_date)}</div></div>
       <div class="m-actions">
         ${m.kind === "video"
-          ? `<button class="btn btn-main btn-sm" data-video="${m.id}">영상 보기</button>`
+          ? `<button class="btn btn-main btn-sm" data-video="${m.id}">영상 보기</button><a class="btn btn-sub btn-sm" href="${SSH.esc(SSH_YT.watch(m.url))}" target="_blank" rel="noopener">유튜브로 ↗</a>`
           : `<button class="btn btn-main btn-sm" data-pdf="${m.id}">PDF 열기</button>`}
       </div>
     </div>`).join("");
@@ -260,7 +280,8 @@ function renderMaterials(kind) {
     const src = SSH_YT.embed(m.url);
     if (!src) { window.open(m.url, "_blank"); return; }
     openViewer(`<div class="video-box"><iframe src="${SSH.esc(src)}" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture"></iframe></div>
-      <p style="color:#fff;font-weight:800">${SSH.esc(m.title)}</p>`);
+      <div style="display:flex;align-items:center;gap:10px;margin-top:10px"><b style="color:#fff">${SSH.esc(m.title)}</b>
+      <a class="btn btn-sub btn-sm" style="margin-left:auto" href="${SSH.esc(SSH_YT.watch(m.url))}" target="_blank" rel="noopener">유튜브에서 보기 ↗</a></div>`);
   }));
   box.querySelectorAll("[data-pdf]").forEach((b) => b.addEventListener("click", async () => {
     const m = MATERIALS.find((x) => x.id === b.dataset.pdf);
@@ -291,7 +312,8 @@ function renderShorts(cat) {
     const s = SHORTS.find((x) => x.id === el.dataset.id);
     const src = SSH_YT.embed(s.url);
     if (!src) { window.open(s.url, "_blank"); return; }
-    openViewer(`<div class="short-frame"><iframe src="${SSH.esc(src)}" allowfullscreen allow="autoplay; encrypted-media"></iframe></div>`);
+    openViewer(`<div class="short-frame"><iframe src="${SSH.esc(src)}" allowfullscreen allow="autoplay; encrypted-media"></iframe></div>
+      <div style="text-align:center;margin-top:10px"><a class="btn btn-sub btn-sm" href="${SSH.esc(s.url)}" target="_blank" rel="noopener">유튜브에서 보기 ↗</a></div>`);
   }));
 }
 
@@ -311,6 +333,7 @@ async function loadProgress() {
     document.getElementById(id + "Sub").textContent = arr.length ? `총 ${arr.length}회 · 최근 ${arr[arr.length - 1]}%` : "기록 없음";
   };
   setStat("avgPre", pre); setStat("avgPost", post); setStat("avgClinic", cl);
+  loadHomework();
 
   // 그래프
   if (!asc.length || typeof Chart === "undefined") {
@@ -371,7 +394,122 @@ async function loadCurriculum() {
     </div>`).join("");
 }
 
-const loaders = { reports: loadReports, materials: loadMaterials, shorts: loadShorts, progress: loadProgress, curriculum: loadCurriculum };
+/* ---------- 포도알 ---------- */
+let REWARDS = [], PRIZES = [];
+async function loadRewards() {
+  const [{ data: r }, { data: p }] = await Promise.all([
+    SSH.sb.from("reward_events").select("*").eq("student_id", ME.id).order("created_at", { ascending: false }),
+    SSH.sb.from("prizes_given").select("*").eq("student_id", ME.id),
+  ]);
+  REWARDS = r || []; PRIZES = p || [];
+  return REWARDS.reduce((a, b) => a + b.amount, 0);
+}
+const givenLevels = () => PRIZES.map((p) => p.bunch_no);
+function renderMiniGrape(total) {
+  const st = SSHG.state(total), el = document.getElementById("miniGrape");
+  const pend = SSHG.pendingPrizes(total, givenLevels());
+  el.hidden = false;
+  el.innerHTML = `${SSHG.charSVG(st.level, 56)}<div><div class="mg-text">🍇 포도알 ${total}알 · Lv.${st.level} ${SSH.esc(st.info.name)}</div>
+    <div class="muted small">${pend.length ? `🎁 Lv.${pend[0].level} 선물(${SSH.esc(pend[0].prize)})을 받을 수 있어요!` : st.next ? `다음 단계까지 ${st.toNext}알 남았어요` : "최고 단계 달성!"}</div></div>`;
+  el.onclick = () => showPage("grape");
+}
+async function loadGrape() {
+  const total = await loadRewards();
+  const st = SSHG.state(total), given = givenLevels();
+  const pend = SSHG.pendingPrizes(total, given);
+  document.getElementById("prizeBanner").innerHTML = pend.map((p) =>
+    `<div class="prize-banner">🎉 Lv.${p.level} ${SSH.esc(p.name)} 달성! 사승훈T에게 <u>${SSH.esc(p.prize)}</u>을(를) 받을 수 있어요.</div>`).join("");
+  if (st.next) {
+    document.getElementById("bunchTitle").textContent = `Lv.${st.level + 1}까지 모으는 포도알`;
+    document.getElementById("bunchBox").innerHTML = SSHG.bunchSVG(st.have, st.need);
+    document.getElementById("bunchCount").textContent = `${st.have} / ${st.need}`;
+    document.getElementById("bunchSub").textContent = `누적 포도알 ${total}알 · 다음 선물: ${st.next.prize}`;
+  } else {
+    document.getElementById("bunchTitle").textContent = "최고 단계 달성!";
+    document.getElementById("bunchBox").innerHTML = SSHG.bunchSVG(30, 30);
+    document.getElementById("bunchCount").textContent = `${total}알`;
+    document.getElementById("bunchSub").textContent = "전설의 사승훈T가 되었어요. 앞으로 모으는 포도알도 계속 기록돼요.";
+  }
+  document.getElementById("charBox").innerHTML = SSHG.charSVG(st.level, 200);
+  document.getElementById("lvName").textContent = `Lv.${st.level} ${st.info.name}`;
+  document.getElementById("lvBar").style.width = st.levelPct + "%";
+  document.getElementById("lvSub").textContent = st.next ? `${st.info.msg} 다음 단계까지 ${st.toNext}알!` : st.info.msg;
+  document.getElementById("howto").innerHTML = SSHG.HOWTO.map(([k, t, d]) => `<div class="howto-item"><b>🍇 +1</b><div><div style="font-weight:800">${t}</div><div class="muted small">${d}</div></div></div>`).join("");
+  document.getElementById("ladder").innerHTML = SSHG.LEVELS.map((l, i) => {
+    const prev = SSHG.LEVELS[i - 1];
+    const reached = st.level >= i, cur = st.level === i;
+    const status = i === 0 ? "시작" : given.includes(i) ? "선물 받음 ✓" : reached ? "선물 받을 수 있어요!" : "잠김";
+    const cls = i === 0 ? "" : given.includes(i) ? "got" : reached ? "ready" : "locked";
+    return `<div class="ladder-row ${cur ? "cur" : ""} ${reached ? "" : "dim"}">
+      <div class="ladder-char">${SSHG.charSVG(i, 58)}</div>
+      <div class="ladder-info"><div class="ladder-name">Lv.${i} ${SSH.esc(l.name)}${cur ? ' <span class="badge badge-green">지금</span>' : ""}</div>
+        <div class="muted small">${i === 0 ? "여기서 시작해요" : `Lv.${i - 1}에서 포도알 ${l.min - prev.min}개를 더 모으면 (누적 ${l.min}개)`}</div></div>
+      <div class="ladder-prize">${l.prize ? `🎁 ${SSH.esc(l.prize)}<div class="ladder-st ${cls}">${status}</div>` : '<span class="muted small">-</span>'}</div>
+    </div>`;
+  }).join("");
+  document.getElementById("rewardTable").innerHTML = "<tr><th>날짜</th><th>이유</th><th>포도알</th></tr>" +
+    (REWARDS.length ? REWARDS.map((r) => `<tr><td>${SSH.fmtDateTime(r.created_at)}</td><td>${SSH.esc(SSHG.reasonLabel[r.kind] || "")}${r.memo ? ` · <span class="muted">${SSH.esc(r.memo)}</span>` : ""}</td><td><b style="color:#6a2f93">${r.amount > 0 ? "+" : ""}${r.amount}</b></td></tr>`).join("")
+      : '<tr><td colspan="3" class="muted">아직 받은 포도알이 없어요. 복습 QUIZ부터 풀어 볼까요?</td></tr>');
+}
+
+/* ---------- 복습 QUIZ ---------- */
+let TESTS = [], WRONGS = {};
+const QKIND = { lesson: "수업 TEST", final: "마무리 TEST", clinic: "클리닉 TEST", quiz: "복습 QUIZ" };
+async function loadQuiz() {
+  const [{ data: t }, { data: w }] = await Promise.all([
+    SSH.sb.from("tests").select("*").order("test_date", { ascending: false }),
+    SSH.sb.from("test_wrongs").select("*").eq("student_id", ME.id),
+  ]);
+  TESTS = t || []; WRONGS = {};
+  (w || []).forEach((x) => (WRONGS[x.test_id] = x.wrong_numbers || []));
+  const { data: att } = await SSH.sb.from("quiz_attempts").select("test_id, created_at").eq("student_id", ME.id).order("created_at", { ascending: false });
+  const doneAt = {}; (att || []).forEach((a) => { if (!doneAt[a.test_id]) doneAt[a.test_id] = a.created_at; });
+  const box = document.getElementById("quizList");
+  if (!TESTS.length) { box.innerHTML = '<div class="card empty">아직 올라온 QUIZ가 없습니다.</div>'; return; }
+  box.innerHTML = TESTS.map((t) => {
+    const wn = WRONGS[t.id] || [], n = (t.questions || []).length;
+    const got = doneAt[t.id];
+    return `<div class="card quiz-item"><div><div class="qi-title">${SSH.esc(t.title)}</div>
+      <div class="muted small">${QKIND[t.kind] || ""} · ${SSH.fmtDate(t.test_date)} · ${n}문항${wn.length ? ` · <b style="color:var(--red)">내 오답 ${wn.length}개</b>` : ""}${got ? ` · <b style="color:#2f7a3c">✓ 완료 (${SSH.fmtDateTime(got)})</b>` : ""}</div></div>
+      <div class="qi-actions">${wn.length ? `<button class="btn btn-main btn-sm" data-q="${t.id}" data-m="wrong">틀린 문제 먼저 (${wn.length})</button>` : ""}
+      <button class="btn ${wn.length ? "btn-sub" : "btn-main"} btn-sm" data-q="${t.id}" data-m="all">전체 풀기</button></div></div>`;
+  }).join("");
+  box.querySelectorAll("[data-q]").forEach((b) => b.addEventListener("click", () => startQuiz(b.dataset.q, b.dataset.m)));
+}
+function startQuiz(id, mode) {
+  const t = TESTS.find((x) => x.id === id);
+  SSHQ.run({
+    title: t.title, questions: t.questions || [], mode, onlyNos: mode === "wrong" ? WRONGS[id] : null,
+    onAll: () => startQuiz(id, "all"),
+    onFinish: async (score, total) => {
+      const { error } = await SSH.sb.rpc("finish_quiz", { p_test_id: id, p_mode: mode, p_score: score, p_total: total });
+      setTimeout(loadQuiz, 300);
+      if (error) return "";
+      const total0 = REWARDS.reduce((a, b) => a + b.amount, 0), st = SSHG.state(total0);
+      return `<div class="quiz-reward">${SSHG.charSVG(st.level, 70)}<div><b>QUIZ 완료 기록! ✓</b><div class="small">사승훈T가 확인하고 포도알 🍇을 줄 거예요.</div></div></div>`;
+    },
+  });
+}
+
+/* ---------- 숙제 ---------- */
+async function loadHomework() {
+  const box = document.getElementById("homeworkBox");
+  if (!ME.class_id) { box.innerHTML = '<div class="empty">반이 배정되지 않았습니다.</div>'; return; }
+  const [{ data: hws }, { data: chk }] = await Promise.all([
+    SSH.sb.from("homeworks").select("*").eq("class_id", ME.class_id).order("lesson_date", { ascending: false }).limit(12),
+    SSH.sb.from("homework_checks").select("*").eq("student_id", ME.id),
+  ]);
+  const map = {}; (chk || []).forEach((c) => (map[c.homework_id] = c.status));
+  const list = (hws || []).filter((h) => map[h.id]);
+  if (!list.length) { box.innerHTML = '<div class="empty">아직 숙제 기록이 없습니다.</div>'; return; }
+  const done = list.filter((h) => map[h.id] === "done").length;
+  const label = { done: ["완료", "badge-green"], partial: ["일부", "badge-gold"], missing: ["미완료", "badge-red"] };
+  box.className = "";
+  box.innerHTML = `<div style="font-size:26px;font-weight:900;font-family:Georgia,serif">${Math.round((done / list.length) * 100)}% <span class="muted small" style="font-family:inherit;font-weight:700">완료율 (${done}/${list.length})</span></div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">${list.map((h) => `<span class="badge ${label[map[h.id]][1]}">${h.lesson_date.slice(5).replace("-", "/")} ${label[map[h.id]][0]}</span>`).join("")}</div>`;
+}
+
+const loaders = { quiz: loadQuiz, grape: loadGrape, reports: loadReports, materials: loadMaterials, shorts: loadShorts, progress: loadProgress, curriculum: loadCurriculum };
 
 (async function init() {
   ME = await SSH.requireStudent();
@@ -401,6 +539,7 @@ const loaders = { reports: loadReports, materials: loadMaterials, shorts: loadSh
   });
 
   showPage("reports");
+  loadRewards().then(renderMiniGrape).catch(() => {});
 })();
 </script>
 </body>

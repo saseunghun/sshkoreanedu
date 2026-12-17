@@ -28,13 +28,16 @@
     <nav class="nav">
       <button data-page="home" class="active">🔔 알림 <span class="nav-dot" id="alertDot" hidden>0</span></button>
       <button data-page="students">👥 학생 관리</button>
+      <button data-page="classes">🏫 반 관리</button>
       <button data-page="write">✍️ 분석지 작성</button>
       <button data-page="reports">📋 분석지 기록</button>
+      <button data-page="quiz">✏️ 복습 QUIZ 관리</button>
+      <button data-page="grape">🍇 포도알 · 상품</button>
       <button data-page="materials">📚 수업 자료 · 영상</button>
       <button data-page="shorts">🎬 숏츠</button>
       <button data-page="curriculum">🗓️ 커리큘럼 일정</button>
     </nav>
-    <div class="side-bottom"><button class="btn btn-ghost btn-sm" onclick="SSH.signOut()">로그아웃</button></div>
+    <div class="side-bottom"><a class="btn btn-ghost btn-sm" href="public.html" target="_blank">홍보 페이지 보기 ↗</a><button class="btn btn-ghost btn-sm" onclick="SSH.signOut()">로그아웃</button></div>
   </aside>
 
   <main class="main">
@@ -42,6 +45,7 @@
     <section data-section="home">
       <h1 class="page-title">알림</h1>
       <p class="page-desc">학생이 비밀번호를 바꾸면 여기에 표시됩니다. 학부모님이 들어오지 못하는 상황이면 학생 관리에서 초기화해 주세요.</p>
+      <div class="card" id="prizeAlertCard" style="margin-bottom:16px" hidden><b>🍇 상품 지급 대기</b><div id="prizeAlerts" style="margin-top:10px"></div></div>
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
           <b>비밀번호 변경 알림</b>
@@ -77,10 +81,10 @@
     <!-- 분석지 작성 -->
     <section data-section="write" hidden>
       <h1 class="page-title">분석지 작성</h1>
-      <p class="page-desc">기존 분석지와 같은 화면에서 작성합니다. 저장하면 PNG가 학생 계정에 바로 올라갑니다.</p>
+      <p class="page-desc">반 학생 목록을 보면서 한 화면에서 작성하고, 반 전체를 한 번에 올릴 수 있습니다.</p>
       <div class="write-links">
-        <a class="write-link green" href="report-lesson.html"><h3>수업 TEST · 마무리 TEST 분석지</h3><div class="muted small">정규 수업 · 학생 개인 수업 분석지</div></a>
-        <a class="write-link red" href="report-clinic.html"><h3>클리닉 TEST 분석지</h3><div class="muted small">1대1 클리닉 · 지난 클리닉 오답 자동 불러오기</div></a>
+        <a class="write-link green" href="report-editor.html"><h3>수업 TEST · 마무리 TEST 분석지</h3><div class="muted small">반 공통 수업 내용 · 학생별 점수·틀린 번호·오답 유형·숙제 → 자동 피드백 · 최근 추이 · 반복 오답</div></a>
+        <a class="write-link red" href="report-editor.html?kind=clinic"><h3>클리닉 TEST 분석지</h3><div class="muted small">지난 클리닉 오답 자동 불러오기 · 클리닉 추이 · 반복 오답</div></a>
       </div>
     </section>
 
@@ -101,19 +105,31 @@
     <section data-section="materials" hidden>
       <h1 class="page-title">수업 자료 · 영상</h1>
       <p class="page-desc">필기본·숙제 해설 PDF와 수업 영상 링크를 반별로 올립니다. 해당 반 학생에게만 보입니다.</p>
-      <div class="card">
+      <div class="card" style="border-top:5px solid var(--red)">
+        <b style="font-size:17px">🎥 수업 영상 링크 올리기</b>
+        <p class="muted small" style="margin:6px 0 0;line-height:1.6">유튜브에 <b>일부 공개</b>로 올린 영상의 <b>공유 → 링크 복사</b> 주소를 아래 칸에 붙여넣으세요. 학생은 홈페이지에서 바로 재생하거나 유튜브로 넘어가서 볼 수 있어요.</p>
+        <form id="videoForm" class="inline-form">
+          <div class="full"><label>유튜브 영상 링크 (복사한 주소 붙여넣기)</label><input id="vUrl" required placeholder="https://youtu.be/xxxxxxxxxxx" style="font-size:16px;padding:13px"></div>
+          <div class="full" id="vPreview"></div>
+          <div><label>반</label><select id="vClass" required></select></div>
+          <div><label>수업일</label><input id="vDate" type="date" required></div>
+          <div style="grid-column:span 2"><label>제목 <span class="muted" id="vTitleState"></span></label><input id="vTitle" required placeholder="링크를 넣으면 자동으로 채워져요"></div>
+          <div class="full" style="margin-top:14px"><button class="btn btn-main" id="vSubmit">영상 등록</button></div>
+        </form>
+      </div>
+      <div class="card section-gap" style="border-top:5px solid var(--green)">
+        <b style="font-size:17px">📄 PDF 자료 올리기</b>
         <form id="materialForm" class="inline-form">
           <div><label>반</label><select id="mClass" required></select></div>
-          <div><label>종류</label><select id="mKind">
-            <option value="note">수업 자료 필기본 (PDF)</option>
-            <option value="homework">숙제 해설 (PDF)</option>
-            <option value="video">수업 영상 (유튜브 링크)</option></select></div>
+          <div class="full"><label>무엇을 올릴까요?</label><div class="filter-row" id="mKindTabs" style="margin:0">
+            <button type="button" class="chip active" data-k="note">📄 수업 자료 필기본 (PDF)</button>
+            <button type="button" class="chip" data-k="homework">📄 숙제 해설 (PDF)</button></div>
+            <input type="hidden" id="mKind" value="note"></div>
           <div><label>수업일</label><input id="mDate" type="date" required></div>
           <div><label>&nbsp;</label><button type="button" class="btn btn-sub" id="mAutoTitle" style="width:100%">제목 자동 채우기</button></div>
           <div class="full"><label>제목</label><input id="mTitle" required placeholder="예) 동북고2 12월 14일 수업 자료 필기본"></div>
           <div class="full" id="mFileWrap"><label>PDF 파일</label><input id="mFile" type="file" accept="application/pdf"></div>
-          <div class="full" id="mUrlWrap" hidden><label>유튜브 링크</label><input id="mUrl" placeholder="https://youtu.be/..."></div>
-          <div class="full" style="margin-top:14px"><button class="btn btn-main" id="mSubmit">올리기</button></div>
+          <div class="full" style="margin-top:14px"><button class="btn btn-main" id="mSubmit">PDF 올리기</button></div>
         </form>
       </div>
       <div class="card section-gap"><div class="tbl-wrap"><table class="tbl" id="materialTable"></table></div></div>
@@ -125,13 +141,89 @@
       <p class="page-desc">숏츠는 모든 재원생에게 보입니다.</p>
       <div class="card">
         <form id="shortForm" class="inline-form">
+          <div class="full"><label>유튜브 숏츠 링크 (복사한 주소 붙여넣기)</label><input id="shUrl" required placeholder="https://youtube.com/shorts/..." style="font-size:16px;padding:13px"></div>
+          <div class="full" id="shPreview"></div>
           <div><label>주제</label><select id="shCat"><option>문학</option><option>문법</option><option>독서</option><option>화법·작문</option><option>기타</option></select></div>
-          <div style="grid-column:span 3"><label>제목</label><input id="shTitle" required></div>
-          <div class="full"><label>유튜브 숏츠 링크</label><input id="shUrl" required placeholder="https://youtube.com/shorts/..."></div>
+          <div style="grid-column:span 3"><label>제목 <span class="muted" id="shTitleState"></span></label><input id="shTitle" required placeholder="링크를 넣으면 숏츠 제목이 자동으로 채워져요"></div>
+          <div class="full"><label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="shPublic" checked style="width:16px;height:16px"> 홍보 페이지(비재원생)에도 공개</label></div>
           <div class="full" style="margin-top:14px"><button class="btn btn-main">등록</button></div>
         </form>
       </div>
       <div class="card section-gap"><div class="tbl-wrap"><table class="tbl" id="shortTable"></table></div></div>
+    </section>
+
+    <!-- 반 관리 -->
+    <section data-section="classes" hidden>
+      <h1 class="page-title">반 관리</h1>
+      <p class="page-desc">반을 추가하고 이름·순서를 바꿀 수 있습니다. '홍보 페이지 공개'를 켜면 그 반의 커리큘럼 일정이 비재원생 홍보 페이지에 보입니다.</p>
+      <div class="card">
+        <form id="classForm" class="inline-form">
+          <div style="grid-column:span 2"><label>반 이름</label><input id="clName" required placeholder="예) 동북고1 국어"></div>
+          <div><label>학교</label><input id="clSchool" placeholder="예) 동북고 (없으면 비움)"></div>
+          <div><label>&nbsp;</label><button class="btn btn-main" style="width:100%">반 추가</button></div>
+        </form>
+      </div>
+      <div class="card section-gap"><div class="tbl-wrap"><table class="tbl" id="classTable"></table></div></div>
+    </section>
+
+    <!-- 복습 QUIZ 관리 -->
+    <section data-section="quiz" hidden>
+      <h1 class="page-title">복습 QUIZ 관리</h1>
+      <p class="page-desc">한글 파일의 문제를 복사해 붙여넣으면 자동으로 QUIZ가 됩니다. 분석지 작성에서 학생별 '틀린 문항 번호'를 넣으면 학생은 틀린 문제부터 풀게 됩니다.</p>
+      <div class="card">
+        <form id="quizForm">
+          <input type="hidden" id="qId">
+          <div class="inline-form">
+            <div><label>종류</label><select id="qKind"><option value="lesson">수업 TEST</option><option value="final">마무리 TEST</option><option value="clinic">클리닉 TEST</option><option value="quiz">자유 QUIZ (홍보용 등)</option></select></div>
+            <div><label>반</label><select id="qClass"></select></div>
+            <div><label>날짜</label><input id="qDate" type="date" required></div>
+            <div><label>&nbsp;</label><button type="button" class="btn btn-sub" id="qAutoTitle" style="width:100%">제목 자동 채우기</button></div>
+            <div class="full"><label>제목</label><input id="qTitle" required placeholder="예) 동북고2 12월 14일 수업 TEST"></div>
+            <div class="full"><label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="qPublic" style="width:16px;height:16px"> 홍보 페이지(비재원생)에도 공개</label></div>
+          </div>
+          <label>문제 붙여넣기</label>
+          <textarea id="qText" style="min-height:240px;font-size:14px" placeholder="1. 다음 중 중세 국어의 특징으로 알맞은 것은?
+① 보기1 ② 보기2 ③ 보기3 ④ 보기4 ⑤ 보기5
+정답: ③
+해설: 설명...
+
+2. '이어적기'의 뜻을 쓰시오.
+정답: 앞말의 받침을 뒷말의 첫소리로 옮겨 적는 것 / 연철
+해설: ...
+
+3. 주격 조사 '가'는 15세기에도 쓰였다.
+정답: X"></textarea>
+          <div class="muted small" style="margin-top:6px;line-height:1.7">· 보기(①~⑤)가 있으면 객관식, 정답이 O/X면 OX, 나머지는 단답형으로 읽습니다.<br>· 단답형 정답이 여러 개면 <b>/</b> 로 나눠 쓰세요. (띄어쓰기·문장부호는 무시하고 채점)</div>
+          <div style="display:flex;gap:8px;margin-top:12px"><button type="button" class="btn btn-sub" id="qParse">문제 읽기 (미리보기)</button><button class="btn btn-main" id="qSave">QUIZ 저장</button><button type="button" class="btn btn-ghost" id="qReset">새로 쓰기</button></div>
+          <div id="qPreview" style="margin-top:14px"></div>
+        </form>
+      </div>
+      <div class="card section-gap" id="qWrongCard" hidden>
+        <b>학생별 틀린 문항 번호</b> <span class="muted small">(분석지 작성에서 넣으면 자동으로 채워집니다. 여기서 직접 고칠 수도 있어요)</span>
+        <div class="tbl-wrap" style="margin-top:10px"><table class="tbl" id="qWrongTable"></table></div>
+        <button class="btn btn-main btn-sm" id="qWrongSave" style="margin-top:10px">틀린 번호 저장</button>
+      </div>
+      <div class="card section-gap"><div class="tbl-wrap"><table class="tbl" id="quizTable"></table></div></div>
+    </section>
+
+    <!-- 포도알 -->
+    <section data-section="grape" hidden>
+      <h1 class="page-title">포도알 · 상품</h1>
+      <p class="page-desc">포도알은 선생님이 학생마다 직접 줍니다. 항목마다 하루 1개씩이고, 체크한 뒤 '저장'을 누르면 지급됩니다. 체크를 풀고 저장하면 취소돼요.</p>
+      <div class="card">
+        <div class="inline-form" style="grid-template-columns:200px 180px 1fr;align-items:end">
+          <div><label>반</label><select id="gClass"></select></div>
+          <div><label>날짜</label><input id="gDate" type="date"></div>
+          <div class="muted small" style="padding-bottom:10px">QUIZ 칸 아래 회색 글씨는 최근 7일 QUIZ 완료 기록, 숙제 칸은 분석지에 체크한 숙제 상태예요.</div>
+        </div>
+        <div class="tbl-wrap" style="margin-top:14px"><table class="tbl grape-grid" id="grapeGrid"></table></div>
+        <div style="margin-top:12px;display:flex;gap:8px;align-items:center"><button class="btn btn-main" id="gSave">포도알 저장</button><span class="muted small" id="gChanged"></span></div>
+      </div>
+      <div class="card section-gap"><b>학생별 현황 · 선물 지급</b>
+        <div class="filter-row" id="grapeFilter" style="margin-top:12px"></div>
+        <div class="tbl-wrap"><table class="tbl" id="grapeTable"></table></div></div>
+      <div class="card section-gap"><b>단계별 선물</b><div class="tbl-wrap" style="margin-top:10px"><table class="tbl" id="levelTable"></table></div></div>
+      <div class="card section-gap"><b>최근 포도알 기록</b><div class="tbl-wrap" style="margin-top:10px"><table class="tbl" id="grapeLog"></table></div></div>
     </section>
 
     <!-- 커리큘럼 -->
@@ -164,6 +256,9 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/config.js"></script>
 <script src="js/common.js"></script>
+<script src="js/quiz.js"></script>
+<script src="js/grape.js"></script>
+<script src="js/youtube.js"></script>
 <script>
 let CLASSES = [];
 let STUDENTS = [];
@@ -174,7 +269,7 @@ function showPage(page) {
   document.querySelectorAll("[data-section]").forEach((s) => (s.hidden = s.dataset.section !== page));
   document.querySelectorAll(".nav button").forEach((b) => b.classList.toggle("active", b.dataset.page === page));
   document.querySelector(".side").classList.remove("open");
-  ({ home: loadAlerts, students: renderStudents, reports: loadReports, materials: loadMaterials, shorts: loadShorts, curriculum: loadCurriculum }[page] || (() => {}))();
+  ({ home: loadAlerts, classes: renderClasses, quiz: loadQuizzes, grape: loadGrapes, students: renderStudents, reports: loadReports, materials: loadMaterials, shorts: loadShorts, curriculum: loadCurriculum }[page] || (() => {}))();
 }
 
 function classOptions(sel, withAll) {
@@ -190,12 +285,14 @@ async function loadBase() {
   ]);
   CLASSES = cls || [];
   STUDENTS = sts || [];
-  ["sClass", "mClass", "cClass"].forEach((id) => classOptions($(id)));
+  ["sClass", "mClass", "cClass", "vClass"].forEach((id) => classOptions($(id)));
+  $("qClass").innerHTML = '<option value="">반 없음 (전체 공개용)</option>' + CLASSES.map((c) => `<option value="${c.id}">${SSH.esc(c.name)}</option>`).join("");
   classOptions($("rClass"), true);
 }
 
 /* ---------------- 알림 ---------------- */
 async function loadAlerts() {
+  loadPrizeAlerts();
   const { data } = await SSH.sb.from("password_events").select("*, students(name, login_id, school)")
     .order("created_at", { ascending: false }).limit(50);
   const list = data || [];
@@ -370,9 +467,10 @@ $("reportTable").addEventListener("click", async (e) => {
 
 /* ---------------- 수업 자료 ---------------- */
 const kindName = { note: "수업 자료 필기본", homework: "숙제 해설", video: "수업 영상" };
-$("mKind").addEventListener("change", () => {
-  const isVideo = $("mKind").value === "video";
-  $("mFileWrap").hidden = isVideo; $("mUrlWrap").hidden = !isVideo;
+$("mKindTabs").addEventListener("click", (e) => {
+  const c = e.target.closest(".chip"); if (!c) return;
+  $("mKindTabs").querySelectorAll(".chip").forEach((x) => x.classList.toggle("active", x === c));
+  $("mKind").value = c.dataset.k;
 });
 $("mAutoTitle").addEventListener("click", () => {
   const d = $("mDate").value;
@@ -387,10 +485,7 @@ $("materialForm").addEventListener("submit", async (e) => {
   const row = { class_id: classId, kind, title: $("mTitle").value.trim(), lesson_date: $("mDate").value };
   const btn = $("mSubmit"); btn.disabled = true; btn.textContent = "올리는 중...";
   try {
-    if (kind === "video") {
-      if (!/^https:\/\//.test($("mUrl").value.trim())) throw new Error("유튜브 링크를 넣어 주세요.");
-      row.url = $("mUrl").value.trim();
-    } else {
+    {
       const f = $("mFile").files[0];
       if (!f) throw new Error("PDF 파일을 골라 주세요.");
       const path = `${classId}/${row.lesson_date}_${kind}_${Date.now()}.pdf`;
@@ -400,17 +495,46 @@ $("materialForm").addEventListener("submit", async (e) => {
     }
     const { error } = await SSH.sb.from("materials").insert(row);
     if (error) throw new Error(error.message);
-    $("mTitle").value = ""; $("mFile").value = ""; $("mUrl").value = "";
+    $("mTitle").value = ""; $("mFile").value = "";
     SSH.toast("올렸습니다."); loadMaterials();
   } catch (err) { SSH.toast("올리지 못했습니다: " + err.message, true); }
-  finally { btn.disabled = false; btn.textContent = "올리기"; }
+  finally { btn.disabled = false; btn.textContent = "PDF 올리기"; }
 });
+/* 영상 링크 */
+let vTitleAuto = true, vTimer = null;
+function vPreview() {
+  const url = $("vUrl").value.trim(), id = SSH_YT.id(url);
+  $("vPreview").innerHTML = url ? (id
+    ? `<div style="display:flex;gap:12px;align-items:center;margin-top:8px"><img src="${SSH.esc(SSH_YT.thumb(url))}" style="width:160px;border-radius:8px" alt=""><span class="badge badge-green">유튜브 영상을 확인했어요</span></div>`
+    : '<div class="badge badge-red" style="margin-top:8px">유튜브 링크가 아닌 것 같아요. 주소를 다시 확인해 주세요.</div>') : "";
+  return id;
+}
+async function vFetchTitle() {
+  if (!vPreview()) return;
+  if (!vTitleAuto && $("vTitle").value.trim()) return;
+  $("vTitleState").textContent = "(유튜브 제목 불러오는 중...)";
+  const t = await SSH_YT.title($("vUrl").value.trim());
+  if (t) { $("vTitle").value = t.replace(/\s*#\S+/g, "").trim() || t; vTitleAuto = true; $("vTitleState").textContent = "(유튜브 제목을 자동으로 넣었어요. 고쳐도 돼요)"; }
+  else $("vTitleState").textContent = "(제목을 자동으로 못 불러왔어요. 직접 입력해 주세요)";
+}
+$("vUrl").addEventListener("input", () => { clearTimeout(vTimer); vTimer = setTimeout(vFetchTitle, 400); });
+$("vTitle").addEventListener("input", () => { vTitleAuto = false; });
+$("videoForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const url = $("vUrl").value.trim();
+  if (!SSH_YT.id(url)) { SSH.toast("유튜브 링크를 확인해 주세요.", true); return; }
+  const { error } = await SSH.sb.from("materials").insert({ class_id: $("vClass").value, kind: "video", title: $("vTitle").value.trim(), lesson_date: $("vDate").value, url });
+  if (error) { SSH.toast("등록하지 못했습니다: " + error.message, true); return; }
+  $("vUrl").value = ""; $("vTitle").value = ""; $("vPreview").innerHTML = ""; $("vTitleState").textContent = ""; vTitleAuto = true;
+  SSH.toast("수업 영상을 등록했습니다."); loadMaterials();
+});
+
 async function loadMaterials() {
   const { data } = await SSH.sb.from("materials").select("*").order("lesson_date", { ascending: false }).limit(200);
   const list = data || [];
   $("materialTable").innerHTML = "<tr><th>수업일</th><th>반</th><th>종류</th><th>제목</th><th></th></tr>" +
     (list.length ? list.map((m) => `<tr><td>${SSH.fmtDate(m.lesson_date)}</td><td>${SSH.esc(className(m.class_id))}</td><td>${kindName[m.kind]}</td>
-      <td>${SSH.esc(m.title)}</td><td><button class="btn btn-danger btn-sm" data-del="${m.id}" data-path="${SSH.esc(m.file_path || "")}">삭제</button></td></tr>`).join("")
+      <td>${SSH.esc(m.title)}${m.url ? ` <a class="small" href="${SSH.esc(m.url)}" target="_blank" rel="noopener">유튜브 열기 ↗</a>` : ""}</td><td><button class="btn btn-danger btn-sm" data-del="${m.id}" data-path="${SSH.esc(m.file_path || "")}">삭제</button></td></tr>`).join("")
       : '<tr><td colspan="5" class="muted">올린 자료가 없습니다.</td></tr>');
 }
 $("materialTable").addEventListener("click", async (e) => {
@@ -421,19 +545,36 @@ $("materialTable").addEventListener("click", async (e) => {
 });
 
 /* ---------------- 숏츠 ---------------- */
+let shTimer = null;
+$("shUrl").addEventListener("input", () => {
+  clearTimeout(shTimer);
+  shTimer = setTimeout(async () => {
+    const url = $("shUrl").value.trim(), id = SSH_YT.id(url);
+    $("shPreview").innerHTML = url ? (id ? `<img src="${SSH.esc(SSH_YT.thumb(url))}" style="width:120px;border-radius:8px;margin-top:6px" alt="">` : '<div class="badge badge-red" style="margin-top:8px">유튜브 링크가 아닌 것 같아요.</div>') : "";
+    if (!id) return;
+    $("shTitleState").textContent = "(숏츠 제목 불러오는 중...)";
+    const t = await SSH_YT.title(url);
+    if (t) {
+      $("shTitle").value = t.replace(/\s*#\S+/g, "").trim() || t;
+      $("shTitleState").textContent = "(숏츠 제목을 자동으로 넣었어요. 해시태그는 뺐어요)";
+      const guess = /문법|음운|형태소|품사|중세|문장|높임/.test(t) ? "문법" : /시|소설|문학|고전|화자|시조|가사/.test(t) ? "문학" : /독서|비문학|지문/.test(t) ? "독서" : null;
+      if (guess) $("shCat").value = guess;
+    } else $("shTitleState").textContent = "(제목을 자동으로 못 불러왔어요. 직접 입력해 주세요)";
+  }, 400);
+});
 $("shortForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const url = $("shUrl").value.trim();
   if (!/^https:\/\//.test(url)) { SSH.toast("https로 시작하는 링크를 넣어 주세요.", true); return; }
-  const { error } = await SSH.sb.from("shorts").insert({ category: $("shCat").value, title: $("shTitle").value.trim(), url });
+  const { error } = await SSH.sb.from("shorts").insert({ category: $("shCat").value, title: $("shTitle").value.trim(), url, is_public: $("shPublic").checked });
   if (error) { SSH.toast("등록하지 못했습니다.", true); return; }
-  $("shTitle").value = ""; $("shUrl").value = ""; SSH.toast("등록했습니다."); loadShorts();
+  $("shTitle").value = ""; $("shUrl").value = ""; $("shPreview").innerHTML = ""; $("shTitleState").textContent = ""; SSH.toast("등록했습니다."); loadShorts();
 });
 async function loadShorts() {
   const { data } = await SSH.sb.from("shorts").select("*").order("created_at", { ascending: false });
   const list = data || [];
   $("shortTable").innerHTML = "<tr><th>주제</th><th>제목</th><th>링크</th><th></th></tr>" +
-    (list.length ? list.map((s) => `<tr><td><span class="badge badge-green">${SSH.esc(s.category)}</span></td><td>${SSH.esc(s.title)}</td>
+    (list.length ? list.map((s) => `<tr><td><span class="badge badge-green">${SSH.esc(s.category)}</span></td><td>${SSH.esc(s.title)} ${s.is_public ? '<span class="badge badge-gold">홍보 공개</span>' : ""}</td>
       <td class="small"><a href="${SSH.esc(s.url)}" target="_blank" rel="noopener">열기</a></td><td><button class="btn btn-danger btn-sm" data-del="${s.id}">삭제</button></td></tr>`).join("")
       : '<tr><td colspan="4" class="muted">등록된 숏츠가 없습니다.</td></tr>');
 }
@@ -470,12 +611,270 @@ $("curTable").addEventListener("click", async (e) => {
   if (d && confirm("삭제할까요?")) { await SSH.sb.from("curriculum").delete().eq("id", d.dataset.del); loadCurriculum(); }
 });
 
+/* ---------------- 반 관리 ---------------- */
+function renderClasses() {
+  $("classTable").innerHTML = "<tr><th>순서</th><th>반 이름</th><th>학교</th><th>학생 수</th><th>홍보 페이지 커리큘럼 공개</th><th></th></tr>" +
+    CLASSES.map((c, i) => `<tr><td><div class="row-actions"><button class="btn btn-ghost btn-sm" data-up="${i}" ${i ? "" : "disabled"}>▲</button><button class="btn btn-ghost btn-sm" data-down="${i}" ${i < CLASSES.length - 1 ? "" : "disabled"}>▼</button></div></td>
+      <td><input value="${SSH.esc(c.name)}" data-name="${c.id}" style="padding:6px 9px;min-width:150px"></td>
+      <td><input value="${SSH.esc(c.school || "")}" data-school="${c.id}" style="padding:6px 9px;width:110px"></td>
+      <td>${STUDENTS.filter((s) => s.class_id === c.id && s.active).length}명</td>
+      <td><label style="display:flex;gap:6px;align-items:center;margin:0;cursor:pointer"><input type="checkbox" data-pub="${c.id}" ${c.show_public ? "checked" : ""} style="width:16px;height:16px"> 공개</label></td>
+      <td><div class="row-actions"><button class="btn btn-sub btn-sm" data-savecl="${c.id}">저장</button><button class="btn btn-danger btn-sm" data-delcl="${c.id}">삭제</button></div></td></tr>`).join("");
+}
+async function refreshClasses() {
+  const { data } = await SSH.sb.from("classes").select("*").order("sort_order");
+  CLASSES = data || [];
+  ["sClass", "mClass", "cClass", "vClass"].forEach((id) => classOptions($(id)));
+  classOptions($("rClass"), true);
+  $("qClass").innerHTML = '<option value="">반 없음 (전체 공개용)</option>' + CLASSES.map((c) => `<option value="${c.id}">${SSH.esc(c.name)}</option>`).join("");
+  renderClasses();
+}
+$("classForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const name = $("clName").value.trim();
+  const max = Math.max(0, ...CLASSES.map((c) => c.sort_order || 0));
+  const { error } = await SSH.sb.from("classes").insert({ name, school: $("clSchool").value.trim() || null, sort_order: max + 1 });
+  if (error) { SSH.toast(/duplicate|unique/i.test(error.message) ? "같은 이름의 반이 이미 있습니다." : "추가하지 못했습니다.", true); return; }
+  $("clName").value = ""; $("clSchool").value = ""; SSH.toast(`'${name}' 반을 추가했습니다.`); refreshClasses();
+});
+$("classTable").addEventListener("click", async (e) => {
+  const up = e.target.closest("[data-up]"), down = e.target.closest("[data-down]");
+  const sv = e.target.closest("[data-savecl]"), del = e.target.closest("[data-delcl]");
+  if (up || down) {
+    const i = Number((up || down).dataset.up ?? (up || down).dataset.down), j = up ? i - 1 : i + 1;
+    const a = CLASSES[i], b = CLASSES[j];
+    await SSH.sb.from("classes").update({ sort_order: j + 1 }).eq("id", a.id);
+    await SSH.sb.from("classes").update({ sort_order: i + 1 }).eq("id", b.id);
+    refreshClasses();
+  }
+  if (sv) {
+    const id = sv.dataset.savecl;
+    const row = { name: document.querySelector(`[data-name="${id}"]`).value.trim(), school: document.querySelector(`[data-school="${id}"]`).value.trim() || null,
+      show_public: document.querySelector(`[data-pub="${id}"]`).checked };
+    if (!row.name) { SSH.toast("반 이름을 입력해 주세요.", true); return; }
+    const { error } = await SSH.sb.from("classes").update(row).eq("id", id);
+    if (error) { SSH.toast("저장하지 못했습니다.", true); return; }
+    SSH.toast("저장했습니다."); refreshClasses();
+  }
+  if (del) {
+    const id = del.dataset.delcl, n = STUDENTS.filter((s) => s.class_id === id).length;
+    if (n) { SSH.toast(`이 반에 학생이 ${n}명 있습니다. 학생 관리에서 다른 반으로 옮긴 뒤 삭제해 주세요.`, true); return; }
+    if (!confirm("이 반을 삭제할까요? 이 반의 수업 자료·커리큘럼·숙제 기록도 함께 지워집니다.")) return;
+    const { error } = await SSH.sb.from("classes").delete().eq("id", id);
+    if (error) { SSH.toast("삭제하지 못했습니다.", true); return; }
+    refreshClasses();
+  }
+});
+
+/* ---------------- 복습 QUIZ 관리 ---------------- */
+let QUIZZES = [], PARSED = [];
+const QK = { lesson: "수업 TEST", final: "마무리 TEST", clinic: "클리닉 TEST", quiz: "자유 QUIZ" };
+function showParsed() {
+  PARSED = SSHQ.parse($("qText").value);
+  const probs = SSHQ.problems(PARSED);
+  $("qPreview").innerHTML = PARSED.length
+    ? `<div style="font-weight:800;margin-bottom:8px">${PARSED.length}문항을 읽었습니다.</div>` +
+      (probs.length ? `<div class="alert-item" style="display:block">${probs.map(SSH.esc).join("<br>")}</div>` : "") +
+      `<div class="tbl-wrap"><table class="tbl"><tr><th>번호</th><th>유형</th><th>문제</th><th>정답</th></tr>${PARSED.map((q, i) => `<tr><td>${i + 1}</td><td><span class="badge badge-green">${SSHQ.typeLabel[q.type]}</span></td>
+        <td class="small" style="white-space:pre-wrap">${SSH.esc(q.q.slice(0, 120))}${q.choices.length ? `<div class="muted">${q.choices.length}개 보기</div>` : ""}</td><td><b>${SSH.esc(SSHQ.answerText(q))}</b></td></tr>`).join("")}</table></div>`
+    : '<div class="muted">읽은 문제가 없습니다. 문제 앞에 "1." 같은 번호가 있는지 확인해 주세요.</div>';
+  return probs;
+}
+$("qParse").addEventListener("click", showParsed);
+$("qAutoTitle").addEventListener("click", () => {
+  const d = $("qDate").value; if (!d) { SSH.toast("날짜를 먼저 골라 주세요.", true); return; }
+  const [, m, day] = d.split("-").map(Number);
+  const cls = $("qClass").value ? className($("qClass").value).replace(/\s*국어$/, "") + " " : "";
+  $("qTitle").value = `${cls}${m}월 ${day}일 ${QK[$("qKind").value]}`;
+});
+function resetQuizForm() {
+  $("qId").value = ""; $("qTitle").value = ""; $("qText").value = ""; $("qPublic").checked = false;
+  $("qPreview").innerHTML = ""; $("qWrongCard").hidden = true; $("qSave").textContent = "QUIZ 저장";
+}
+$("qReset").addEventListener("click", resetQuizForm);
+$("quizForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const probs = showParsed();
+  if (!PARSED.length) { SSH.toast("문제를 붙여넣어 주세요.", true); return; }
+  if (probs.length && !confirm("확인이 필요한 문제가 있습니다. 그래도 저장할까요?")) return;
+  const row = { kind: $("qKind").value, class_id: $("qClass").value || null, test_date: $("qDate").value, title: $("qTitle").value.trim(),
+    is_public: $("qPublic").checked, questions: PARSED, source_text: $("qText").value };
+  const id = $("qId").value;
+  const res = id ? await SSH.sb.from("tests").update(row).eq("id", id).select().single() : await SSH.sb.from("tests").insert(row).select().single();
+  if (res.error) { SSH.toast("저장하지 못했습니다: " + res.error.message, true); return; }
+  SSH.toast(`${PARSED.length}문항 QUIZ를 저장했습니다.`);
+  $("qId").value = res.data.id; $("qSave").textContent = "수정 내용 저장";
+  loadQuizzes(); showWrongEditor(res.data);
+});
+async function loadQuizzes() {
+  const [{ data }, { data: att }] = await Promise.all([
+    SSH.sb.from("tests").select("*").order("test_date", { ascending: false }).limit(200),
+    SSH.sb.from("quiz_attempts").select("test_id, student_id").limit(5000),
+  ]);
+  QUIZZES = data || [];
+  const solved = {}; (att || []).forEach((a) => ((solved[a.test_id] = solved[a.test_id] || new Set()).add(a.student_id)));
+  $("quizTable").innerHTML = "<tr><th>날짜</th><th>종류</th><th>반</th><th>제목</th><th>문항</th><th>푼 학생</th><th></th></tr>" +
+    (QUIZZES.length ? QUIZZES.map((t) => `<tr><td>${SSH.fmtDate(t.test_date)}</td><td>${QK[t.kind]}</td><td>${t.class_id ? SSH.esc(className(t.class_id)) : "-"}</td>
+      <td>${SSH.esc(t.title)} ${t.is_public ? '<span class="badge badge-gold">홍보 공개</span>' : ""}</td><td>${(t.questions || []).length}</td><td>${solved[t.id]?.size || 0}명</td>
+      <td><div class="row-actions"><button class="btn btn-sub btn-sm" data-qedit="${t.id}">수정</button><button class="btn btn-ghost btn-sm" data-qtry="${t.id}">풀어보기</button><button class="btn btn-danger btn-sm" data-qdel="${t.id}">삭제</button></div></td></tr>`).join("")
+      : '<tr><td colspan="7" class="muted">등록된 QUIZ가 없습니다.</td></tr>');
+}
+$("quizTable").addEventListener("click", async (e) => {
+  const ed = e.target.closest("[data-qedit]"), tr = e.target.closest("[data-qtry]"), del = e.target.closest("[data-qdel]");
+  if (ed) {
+    const t = QUIZZES.find((x) => x.id === ed.dataset.qedit);
+    $("qId").value = t.id; $("qKind").value = t.kind; $("qClass").value = t.class_id || ""; $("qDate").value = t.test_date;
+    $("qTitle").value = t.title; $("qPublic").checked = t.is_public; $("qText").value = t.source_text || "";
+    $("qSave").textContent = "수정 내용 저장"; showParsed(); showWrongEditor(t);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  if (tr) { const t = QUIZZES.find((x) => x.id === tr.dataset.qtry); SSHQ.run({ title: t.title, questions: t.questions || [], mode: "all" }); }
+  if (del && confirm("이 QUIZ를 삭제할까요? 학생별 틀린 번호 기록도 함께 지워집니다.")) {
+    await SSH.sb.from("tests").delete().eq("id", del.dataset.qdel); resetQuizForm(); loadQuizzes();
+  }
+});
+async function showWrongEditor(t) {
+  if (!t.class_id) { $("qWrongCard").hidden = true; return; }
+  const list = STUDENTS.filter((s) => s.class_id === t.class_id && s.active);
+  const { data } = await SSH.sb.from("test_wrongs").select("*").eq("test_id", t.id);
+  const map = {}; (data || []).forEach((w) => (map[w.student_id] = w.wrong_numbers || []));
+  $("qWrongCard").hidden = false; $("qWrongCard").dataset.test = t.id;
+  $("qWrongTable").innerHTML = "<tr><th>학생</th><th>틀린 문항 번호 (예: 3, 7)</th></tr>" + (list.length ? list.map((s) =>
+    `<tr><td><b>${SSH.esc(s.name)}</b></td><td><input data-wr="${s.id}" value="${(map[s.id] || []).join(", ")}" style="padding:6px 9px"></td></tr>`).join("")
+    : '<tr><td colspan="2" class="muted">이 반에 학생이 없습니다.</td></tr>');
+}
+$("qWrongSave").addEventListener("click", async () => {
+  const testId = $("qWrongCard").dataset.test;
+  const rows = [...document.querySelectorAll("[data-wr]")].map((inp) => ({ test_id: testId, student_id: inp.dataset.wr,
+    wrong_numbers: [...new Set((inp.value.match(/\d+/g) || []).map(Number))].sort((a, b) => a - b) }));
+  const { error } = await SSH.sb.from("test_wrongs").upsert(rows, { onConflict: "test_id,student_id" });
+  SSH.toast(error ? "저장하지 못했습니다." : "틀린 번호를 저장했습니다.", !!error);
+});
+
+/* ---------------- 포도알 · 상품 ---------------- */
+let grapeClass = "all", REW = [], PRZ = [];
+const GKINDS = [["quiz", "복습 QUIZ"], ["homework", "숙제"], ["attendance", "지각 없음"], ["praise", "수업 중 칭찬"]];
+async function loadGrapeData() {
+  const [{ data: r }, { data: p }] = await Promise.all([
+    SSH.sb.from("reward_events").select("*").order("created_at", { ascending: false }).limit(10000),
+    SSH.sb.from("prizes_given").select("*"),
+  ]);
+  REW = r || []; PRZ = p || [];
+}
+const totalOfStu = (id) => REW.filter((r) => r.student_id === id).reduce((a, b) => a + b.amount, 0);
+const givenOf = (id) => PRZ.filter((p) => p.student_id === id).map((p) => p.bunch_no);
+async function loadPrizeAlerts() {
+  await loadGrapeData();
+  const waiting = [];
+  STUDENTS.filter((s) => s.active).forEach((s) => SSHG.pendingPrizes(totalOfStu(s.id), givenOf(s.id)).forEach((p) => waiting.push({ s, p })));
+  $("prizeAlertCard").hidden = !waiting.length;
+  $("prizeAlerts").innerHTML = waiting.map(({ s, p }) => `<div class="alert-item">🎁 <b>${SSH.esc(s.name)}</b> Lv.${p.level} ${SSH.esc(p.name)} 달성 · <b>${SSH.esc(p.prize)}</b>
+    <button class="btn btn-main btn-sm" style="margin-left:auto" data-give="${s.id}" data-lv="${p.level}">지급 완료</button></div>`).join("");
+}
+async function givePrize(id, level) {
+  const { error } = await SSH.sb.from("prizes_given").insert({ student_id: id, bunch_no: Number(level), memo: SSHG.LEVELS[level]?.prize || null });
+  if (error) { SSH.toast("기록하지 못했습니다.", true); return; }
+  SSH.toast("선물 지급을 기록했습니다."); loadPrizeAlerts(); if (!document.querySelector('[data-section="grape"]').hidden) loadGrapes();
+}
+$("prizeAlerts").addEventListener("click", (e) => { const b = e.target.closest("[data-give]"); if (b) givePrize(b.dataset.give, b.dataset.lv); });
+
+let gridState = {}, gridOrig = {};
+async function renderGrid() {
+  const cls = $("gClass").value, date = $("gDate").value;
+  const list = STUDENTS.filter((s) => s.active && s.class_id === cls);
+  if (!list.length) { $("grapeGrid").innerHTML = '<tr><td class="muted">이 반에 학생이 없습니다.</td></tr>'; return; }
+  const ids = list.map((s) => s.id);
+  const week = new Date(new Date(date).getTime() - 7 * 864e5).toISOString();
+  const [{ data: att }, { data: hw }] = await Promise.all([
+    SSH.sb.from("quiz_attempts").select("student_id, created_at").in("student_id", ids).gte("created_at", week),
+    SSH.sb.from("homeworks").select("id").eq("class_id", cls).eq("lesson_date", date),
+  ]);
+  let hwMap = {};
+  if (hw && hw[0]) {
+    const { data: chk } = await SSH.sb.from("homework_checks").select("*").eq("homework_id", hw[0].id);
+    (chk || []).forEach((c) => (hwMap[c.student_id] = c.status));
+  }
+  gridState = {}; gridOrig = {};
+  list.forEach((s) => GKINDS.forEach(([k]) => {
+    const key = `${s.id}|${k}`, on = REW.some((r) => r.student_id === s.id && r.ref_key === `${k}:${date}`);
+    gridState[key] = on; gridOrig[key] = on;
+  }));
+  const HWL = { done: "완료", partial: "일부", missing: "미완료" };
+  $("grapeGrid").innerHTML = `<tr><th>학생</th>${GKINDS.map(([k, t]) => `<th style="text-align:center">${t}<div><button class="btn btn-ghost btn-sm" data-all="${k}" style="padding:2px 8px;margin-top:4px">전체</button></div></th>`).join("")}<th>누적</th></tr>` +
+    list.map((s) => {
+      const q = (att || []).filter((a) => a.student_id === s.id).length;
+      const hint = { quiz: q ? `최근 7일 ${q}회 완료` : "최근 7일 기록 없음", homework: hwMap[s.id] ? `분석지: ${HWL[hwMap[s.id]]}` : "", attendance: "", praise: "" };
+      return `<tr><td><b>${SSH.esc(s.name)}</b></td>${GKINDS.map(([k]) => `<td style="text-align:center"><label class="g-check"><input type="checkbox" data-g="${s.id}|${k}" ${gridState[`${s.id}|${k}`] ? "checked" : ""}><span>🍇</span></label>
+        ${hint[k] ? `<div class="muted" style="font-size:11px">${hint[k]}</div>` : ""}</td>`).join("")}
+        <td><b style="color:#6a2f93">${totalOfStu(s.id)}</b> <span class="muted small">Lv.${SSHG.state(totalOfStu(s.id)).level}</span></td></tr>`;
+    }).join("");
+  updateChanged();
+}
+function updateChanged() {
+  const n = Object.keys(gridState).filter((k) => gridState[k] !== gridOrig[k]).length;
+  $("gChanged").textContent = n ? `저장하지 않은 변경 ${n}개` : "";
+}
+$("grapeGrid").addEventListener("change", (e) => { const c = e.target.closest("[data-g]"); if (c) { gridState[c.dataset.g] = c.checked; updateChanged(); } });
+$("grapeGrid").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-all]"); if (!b) return;
+  const boxes = [...document.querySelectorAll(`[data-g$="|${b.dataset.all}"]`)];
+  const val = !boxes.every((x) => x.checked);
+  boxes.forEach((x) => { x.checked = val; gridState[x.dataset.g] = val; }); updateChanged();
+});
+$("gSave").addEventListener("click", async () => {
+  const date = $("gDate").value;
+  const changes = Object.keys(gridState).filter((k) => gridState[k] !== gridOrig[k]);
+  if (!changes.length) { SSH.toast("바뀐 내용이 없습니다."); return; }
+  const btn = $("gSave"); btn.disabled = true;
+  const label = Object.fromEntries(GKINDS);
+  const adds = changes.filter((k) => gridState[k]).map((k) => { const [sid, kind] = k.split("|"); return { student_id: sid, kind, amount: 1, memo: `${date.slice(5).replace("-", "/")} ${label[kind]}`, ref_key: `${kind}:${date}` }; });
+  if (adds.length) await SSH.sb.from("reward_events").upsert(adds, { onConflict: "student_id,ref_key", ignoreDuplicates: true });
+  for (const k of changes.filter((k) => !gridState[k])) {
+    const [sid, kind] = k.split("|");
+    await SSH.sb.from("reward_events").delete().eq("student_id", sid).eq("ref_key", `${kind}:${date}`);
+  }
+  btn.disabled = false;
+  SSH.toast(`포도알을 저장했습니다. (지급 ${adds.length}개 · 취소 ${changes.length - adds.length}개)`);
+  await loadGrapes(); loadPrizeAlerts();
+});
+$("gClass").addEventListener("change", renderGrid);
+$("gDate").addEventListener("change", renderGrid);
+
+async function loadGrapes() {
+  await loadGrapeData();
+  if (!$("gClass").options.length) $("gClass").innerHTML = CLASSES.map((c) => `<option value="${c.id}">${SSH.esc(c.name)}</option>`).join("");
+  if (!$("gDate").value) $("gDate").value = SSH.today();
+  renderGrid();
+  $("grapeFilter").innerHTML = [{ id: "all", name: "전체" }, ...CLASSES].map((c) => `<button class="chip ${grapeClass === c.id ? "active" : ""}" data-id="${c.id}">${SSH.esc(c.name)}</button>`).join("");
+  const list = STUDENTS.filter((s) => s.active && (grapeClass === "all" || s.class_id === grapeClass));
+  $("grapeTable").innerHTML = "<tr><th>학생</th><th>반</th><th>누적 포도알</th><th>사승훈T</th><th>다음 단계까지</th><th>선물</th></tr>" +
+    (list.length ? list.map((s) => {
+      const t = totalOfStu(s.id), st = SSHG.state(t), pend = SSHG.pendingPrizes(t, givenOf(s.id));
+      return `<tr><td><b>${SSH.esc(s.name)}</b></td><td>${SSH.esc(className(s.class_id))}</td><td><b style="color:#6a2f93">${t}</b></td>
+        <td class="small">Lv.${st.level} ${SSH.esc(st.info.name)}</td><td class="small">${st.next ? `${st.toNext}알` : "최고 단계"}</td>
+        <td><div class="row-actions">${pend.length ? pend.map((p) => `<button class="btn btn-main btn-sm" data-give="${s.id}" data-lv="${p.level}">Lv.${p.level} 지급 완료</button>`).join("") : `<span class="muted small">받은 선물 ${givenOf(s.id).length}개</span>`}</div></td></tr>`;
+    }).join("") : '<tr><td colspan="6" class="muted">학생이 없습니다.</td></tr>');
+  $("levelTable").innerHTML = "<tr><th>단계</th><th>조건</th><th>선물</th></tr>" + SSHG.LEVELS.map((l, i) =>
+    `<tr><td><b>Lv.${i} ${SSH.esc(l.name)}</b></td><td class="small">${i === 0 ? "시작 단계 (알)" : `Lv.${i - 1}에서 포도알 ${l.min - SSHG.LEVELS[i - 1].min}개 더 (누적 ${l.min}개)`}</td><td>${l.prize ? SSH.esc(l.prize) : "-"}</td></tr>`).join("");
+  const name = (id) => STUDENTS.find((s) => s.id === id)?.name || "-";
+  $("grapeLog").innerHTML = "<tr><th>시간</th><th>학생</th><th>이유</th><th>포도알</th><th></th></tr>" +
+    (REW.length ? REW.slice(0, 60).map((r) => `<tr><td>${SSH.fmtDateTime(r.created_at)}</td><td>${SSH.esc(name(r.student_id))}</td>
+      <td>${SSH.esc(SSHG.reasonLabel[r.kind] || "")}${r.memo ? ` · <span class="muted">${SSH.esc(r.memo)}</span>` : ""}</td><td>${r.amount > 0 ? "+" : ""}${r.amount}</td>
+      <td><button class="btn btn-ghost btn-sm" data-undo="${r.id}">취소</button></td></tr>`).join("") : '<tr><td colspan="5" class="muted">기록이 없습니다.</td></tr>');
+}
+$("grapeFilter").addEventListener("click", (e) => { const c = e.target.closest(".chip"); if (c) { grapeClass = c.dataset.id; loadGrapes(); } });
+$("grapeTable").addEventListener("click", (e) => { const gv = e.target.closest("[data-give]"); if (gv) givePrize(gv.dataset.give, gv.dataset.lv); });
+$("grapeLog").addEventListener("click", async (e) => {
+  const u = e.target.closest("[data-undo]"); if (!u || !confirm("이 포도알 기록을 취소할까요?")) return;
+  await SSH.sb.from("reward_events").delete().eq("id", u.dataset.undo); loadGrapes(); loadPrizeAlerts();
+});
+
 /* ---------------- 시작 ---------------- */
 (async function init() {
   const session = await SSH.requireTeacher();
   if (!session) return;
   await loadBase();
-  $("mDate").value = SSH.today(); $("cDate").value = SSH.today();
+  $("mDate").value = SSH.today(); $("cDate").value = SSH.today(); $("qDate").value = SSH.today(); $("vDate").value = SSH.today();
   document.querySelectorAll(".nav button").forEach((b) => b.addEventListener("click", () => showPage(b.dataset.page)));
   showPage("home");
 })();
