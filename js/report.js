@@ -87,7 +87,63 @@
     return `<div class="rpt-fb"><div class="rpt-fb-quote">“</div><div class="rpt-fb-body">${body}</div>${note}</div>`;
   }
 
+  /* ---------- 복습 QUIZ 성적표 ----------
+     d: { student, school, cls, from, to, quizzes:[{date, title, kind, pct|null, count}], cats:[{name, pct, n}],
+          wrongs:[{src, q, ans, times}], attempts, note } */
+  R.renderQuiz = function (d, ex = {}) {
+    const qz = d.quizzes || [];
+    const doneList = qz.filter((x) => x.pct != null);
+    const rate = { correct: doneList.length, total: qz.length };
+    const avgPct = doneList.length ? Math.round(doneList.reduce((a, b) => a + b.pct, 0) / doneList.length) : 0;
+    const miss = qz.filter((x) => x.pct == null);
+    const top = `<div class="rq-top">
+      <div class="rq-ring-card">${ring(rate)}<div><div class="l">QUIZ 응시율</div><div class="v">${rate.correct}<span> / ${rate.total} 개</span></div></div></div>
+      <div class="rq-ring-card alt">${ring({ correct: avgPct, total: 100 })}<div><div class="l">평균 정답률</div><div class="v">${avgPct}<span> %</span></div><div class="muted" style="font-size:12px;color:var(--sub);font-weight:700;margin-top:4px">다시 푼 횟수 포함 ${d.attempts || 0}회 풀이</div></div></div>
+      <div class="rq-miss"><b>아직 풀지 않은 QUIZ</b>${miss.length ? miss.map((x) => `· ${short(x.date)} ${esc(x.title)}`).join("<br>") : '<span style="color:#26683a;font-weight:800">모든 QUIZ를 풀었어요. 훌륭해요!</span>'}</div></div>`;
+    const rows = qz.length ? qz.map((x) => `<div class="rq-row"><div class="d">${short(x.date)}</div><div class="k">${esc(x.kind || "")}</div><div class="t">${esc(x.title)}</div>
+        ${x.pct == null ? '<div></div><div class="rq-none">미응시</div>' : `<div class="rq-bar"><span style="width:${Math.max(2, x.pct)}%"></span></div><div class="rq-pct">${x.pct}%</div>`}</div>`).join("")
+      : '<div class="rpt-none" style="padding:12px 0">이 기간에 올라온 QUIZ가 없습니다.</div>';
+    const tr = doneList.slice(-8);
+    const trend = `<div class="rpt-panel"><div class="rpt-panel-h">QUIZ 정답률 추이<div class="lg"><span><i></i>가장 높은 점수</span></div></div>
+      ${tr.length ? `<div class="rpt-bars">${tr.map((x, k) => `<div class="rpt-bar-g ${k === tr.length - 1 ? "now" : ""}"><div class="rpt-bar" style="height:${Math.max(3, x.pct)}%"><span>${x.pct}</span></div></div>`).join("")}</div>
+      <div class="rpt-bar-labels">${tr.map((x, k) => `<div class="${k === tr.length - 1 ? "now" : ""}">${short(x.date)}</div>`).join("")}</div>` : '<div class="rpt-none" style="padding:18px 0">아직 푼 QUIZ가 없습니다.</div>'}</div>`;
+    const cats = (d.cats || []).filter((c) => c.n);
+    const catBox = `<div class="rpt-panel"><div class="rpt-panel-h">국어 개념 CHECK 분야별 정답률</div>
+      ${cats.length ? cats.map((c) => `<div class="rq-cat"><span>${esc(c.name)}</span><div class="rq-bar"><span style="width:${Math.max(2, c.pct)}%"></span></div><b>${c.pct}%</b></div>`).join("")
+        : '<div class="rpt-none" style="padding:14px 0">이 기간의 개념 CHECK QUIZ 기록이 없습니다.</div>'}</div>`;
+    const ws = (d.wrongs || []).slice(0, 6);
+    const wrongBox = `<div class="rq-list">${ws.length ? ws.map((w, k) => `<div class="rq-w"><b>${String(k + 1).padStart(2, "0")}</b>
+        <div><div class="src">${esc(w.src)}</div>${esc(w.q)}<div class="ans">→ 정답: ${esc(w.ans)}</div></div><em>${w.times}회 틀림</em></div>`).join("")
+      : '<div class="rpt-good" style="margin:10px 0">자주 틀리는 문제가 없어요. 이대로 쭉!</div>'}</div>`;
+    const note = d.note && d.note.trim() ? `<div class="rpt-note" style="margin-top:0"><p>${esc(d.note.trim())}</p><div class="sign">— 사승훈T</div></div>`
+      : '<div class="rpt-fb"><span class="rpt-placeholder">코멘트를 입력해 주세요.</span></div>';
+    const sec = (no, title, inner, hint) => `<div class="rpt-sec"><div class="rpt-sec-h"><span class="no serif">${no}</span><h3 class="serif">${title}</h3>${hint ? `<span class="hint">${hint}</span>` : ""}</div>${inner}</div>`;
+    return `<div class="rpt quiz">
+      <div class="rpt-hero"><div class="rpt-hero-in">
+        <div><div class="rpt-eyebrow">STUDENT REPORT · REVIEW QUIZ</div>
+          <h2 class="rpt-title serif">복습 QUIZ 성적표</h2><div class="rpt-rule"></div>
+          <div class="rpt-brand">열매국어 사승훈T 국어</div></div>
+        <div class="rpt-logo"><img src="${esc(ex.logo || "assets/logo.png")}" alt=""></div>
+      </div></div>
+      <div class="rpt-info">
+        <div><small>학생</small><strong class="rpt-name">${esc(d.student || "-")}</strong></div>
+        <div><small>학교</small><strong>${esc(d.school || "-")}</strong></div>
+        <div><small>반</small><strong>${esc(d.cls || "-")}</strong></div>
+        <div><small>기간</small><strong>${short(d.from)} ~ ${short(d.to)}</strong></div>
+      </div>
+      <div class="rpt-body">
+        ${sec("01", "QUIZ 응시 현황", top)}
+        ${sec("02", "QUIZ별 결과", `<div class="rq-list">${rows}</div>`, "여러 번 풀었다면 가장 높은 점수")}
+        ${sec("03", "학습 리포트", `<div class="rpt-insight">${trend}${catBox}</div>`)}
+        ${sec("04", "자주 틀린 문제", wrongBox, "다시 한 번 꼭 확인해요")}
+        ${sec("05", "사승훈T 코멘트", note)}
+      </div>
+      <div class="rpt-foot"><div class="f1">서울 강동 &amp; 송파 중/고등 국어 전문 · 열매국어 사승훈T 국어</div><div class="f2 serif">빈틈없이! 꼼꼼하게! 확실하게!</div></div>
+    </div>`;
+  };
+
   R.render = function (kind, d, ex = {}) {
+    if (kind === "quiz") return R.renderQuiz(d, ex);
     const isL = kind === "lesson";
     const prev = (ex.history || []).slice(-1)[0];
     const tests = isL

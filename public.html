@@ -164,13 +164,15 @@ async function loadQuiz() {
   const { data } = await SSH.sb.from("tests").select("*").eq("is_public", true).order("test_date", { ascending: false });
   TESTS = data || [];
   $("quizList").innerHTML = TESTS.length ? TESTS.map((t) => `<div class="card quiz-item"><div><div class="qi-title">${SSH.esc(t.title)}</div>
-    <div class="muted small">${(t.questions || []).length}문항</div></div><div class="qi-actions"><button class="btn btn-main btn-sm" data-q="${t.id}">풀어 보기</button>${(t.variant_questions || []).length ? `<button class="btn btn-sub btn-sm" data-q="${t.id}" data-v="1">변형 문제</button>` : ""}</div></div>`).join("")
+    <div class="muted small">${t.kind === "concept" ? `국어 개념 CHECK · ${SSH.esc(t.category || "")} · ` : ""}${(t.questions || []).length}문항</div></div><div class="qi-actions"><button class="btn btn-main btn-sm" data-q="${t.id}">${(t.questions || []).length > 20 ? "랜덤 20문제" : "풀어 보기"}</button>${(t.variant_questions || []).length ? `<button class="btn btn-sub btn-sm" data-q="${t.id}" data-v="1">변형 문제</button>` : ""}${t.kind === "concept" ? `<button class="btn btn-ghost btn-sm" data-q="${t.id}" data-f="1">암기 카드</button>` : ""}</div></div>`).join("")
     : '<div class="card empty">곧 체험 QUIZ가 올라옵니다.</div>';
   $("quizList").querySelectorAll("[data-q]").forEach((b) => b.addEventListener("click", () => {
     const t = TESTS.find((x) => x.id === b.dataset.q);
     const v = b.dataset.v;
-    SSHQ.run({ title: v ? `${t.title} · 변형 문제` : t.title, questions: (v ? t.variant_questions : t.questions) || [], mode: "all",
-      onFinish: async () => `<div class="quiz-reward"><div class="small">재원생은 QUIZ를 풀 때마다 <b>포도알 🍇</b>을 모으고, 20알을 모으면 상품을 받아요!<br><a href="#" onclick="document.querySelector('.quiz-x').click();openTab('contact');return false">수업 상담 문의하기 →</a></div></div>` });
+    if (b.dataset.f) { SSHQ.flash({ title: t.title, questions: t.questions || [] }); return; }
+    const big = !v && (t.questions || []).length > 20;
+    SSHQ.run({ title: v ? `${t.title} · 변형 문제` : t.title, questions: (v ? t.variant_questions : t.questions) || [], mode: big ? "random" : "all", count: big ? 20 : null,
+      onFinish: async () => `<div class="quiz-reward"><div class="small">재원생은 복습 QUIZ를 풀면 <b>포도알 🍇</b>을 모아 사승훈T를 키우고, 단계마다 선물을 받아요!<br><a href="#" onclick="document.querySelector('.quiz-x').click();openTab('contact');return false">수업 상담 문의하기 →</a></div></div>` });
   }));
 }
 

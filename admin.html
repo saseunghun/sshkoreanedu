@@ -6,6 +6,7 @@
 <title>사승훈T 국어 | 선생님 관리</title>
 <link rel="icon" href="assets/logo.png">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/report.css">
 <style>
   .pw-flag { color: var(--red); font-weight: 800; font-size: 12.5px; }
   .row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -31,7 +32,9 @@
       <button data-page="classes">🏫 반 관리</button>
       <button data-page="write">✍️ 분석지 작성</button>
       <button data-page="reports">📋 분석지 기록</button>
-      <button data-page="quiz">✏️ 복습 QUIZ 관리</button>
+      <button data-page="summary">📝 수업 내용 정리</button>
+      <button data-page="quiz">✏️ QUIZ 관리 (복습·개념)</button>
+      <button data-page="qstat">📊 QUIZ 현황 · 성적표</button>
       <button data-page="grape">🍇 포도알 · 상품</button>
       <button data-page="materials">📚 수업 자료 · 영상</button>
       <button data-page="shorts">🎬 숏츠</button>
@@ -174,10 +177,11 @@
         <form id="quizForm">
           <input type="hidden" id="qId">
           <div class="inline-form">
-            <div><label>종류</label><select id="qKind"><option value="lesson">수업 TEST</option><option value="final">마무리 TEST</option><option value="clinic">클리닉 TEST</option><option value="quiz">자유 QUIZ (홍보용 등)</option></select></div>
+            <div><label>종류</label><select id="qKind"><option value="lesson">수업 TEST</option><option value="final">마무리 TEST</option><option value="clinic">클리닉 TEST</option><option value="quiz">자유 QUIZ (홍보용 등)</option><option value="concept">국어 개념 CHECK QUIZ</option></select></div>
             <div><label>반</label><select id="qClass"></select></div>
             <div><label>날짜</label><input id="qDate" type="date" required></div>
             <div><label>&nbsp;</label><button type="button" class="btn btn-sub" id="qAutoTitle" style="width:100%">제목 자동 채우기</button></div>
+            <div class="full" id="qCatWrap" hidden><label>개념 분야 <span class="muted">(학생 화면에서 분야별로 묶여요 · 모든 재원생이 볼 수 있어요)</span></label><input id="qCat" list="qCatList" placeholder="예) 문법 개념"><datalist id="qCatList"><option value="문학 개념어"><option value="고전 어휘"><option value="한글 맞춤법"><option value="중세 국어"><option value="문법 개념"></datalist></div>
             <div class="full"><label>제목</label><input id="qTitle" required placeholder="예) 동북고2 12월 14일 수업 TEST"></div>
             <div class="full"><label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="qPublic" style="width:16px;height:16px"> 홍보 페이지(비재원생)에도 공개</label></div>
           </div>
@@ -193,7 +197,7 @@
 
 3. 주격 조사 '가'는 15세기에도 쓰였다.
 정답: X"></textarea>
-          <div class="muted small" style="margin-top:6px;line-height:1.7">· 보기(①~⑤)가 있으면 객관식, 정답이 O/X면 OX, 나머지는 단답형으로 읽습니다.<br>· 단답형 정답이 여러 개면 <b>/</b> 로 나눠 쓰세요. (띄어쓰기·문장부호는 무시하고 채점)</div>
+          <div class="muted small" style="margin-top:6px;line-height:1.7">· 보기(①~⑤)가 있으면 객관식, 정답이 O/X면 OX, 나머지는 단답형으로 읽습니다.<br>· <b>정답:</b> 대신 <b>모범답안:</b> 이라고 쓰면 학생이 답을 떠올린 뒤 스스로 채점하는 '떠올리기' 문제가 됩니다. (서술형·개념 설명에 좋아요)<br>· 단답형 정답이 여러 개면 <b>/</b> 로 나눠 쓰세요. (띄어쓰기·문장부호는 무시하고 채점)</div>
           <label style="margin-top:18px">변형 문제 붙여넣기 <span class="muted">(선택 · 같은 내용을 OX·단답형 등으로 바꾼 문제)</span></label>
           <textarea id="qVarText" style="min-height:160px;font-size:14px" placeholder="원래 문제와 같은 형식으로 붙여넣으세요.
 1. 이어적기는 앞말의 받침을 뒷말의 첫소리로 옮겨 적는 방식이다.
@@ -209,7 +213,72 @@
         <div class="tbl-wrap" style="margin-top:10px"><table class="tbl" id="qWrongTable"></table></div>
         <button class="btn btn-main btn-sm" id="qWrongSave" style="margin-top:10px">틀린 번호 저장</button>
       </div>
-      <div class="card section-gap"><div class="tbl-wrap"><table class="tbl" id="quizTable"></table></div></div>
+      <div class="card section-gap"><div class="filter-row" id="quizFilter" style="margin-bottom:10px"><button class="chip active" data-f="review">복습 QUIZ</button><button class="chip" data-f="concept">국어 개념 CHECK QUIZ</button></div><div class="tbl-wrap"><table class="tbl" id="quizTable"></table></div></div>
+    </section>
+
+    <!-- 수업 내용 정리 -->
+    <section data-section="summary" hidden>
+      <h1 class="page-title">수업 내용 간단 정리</h1>
+      <p class="page-desc">수업 내용을 짧게 정리해 올리면 학생 화면 '수업 내용 간단 정리'에 카드뉴스와 함께 보입니다. 글만 쓰고 '카드뉴스 자동 만들기'를 누르면 정사각형 이미지가 만들어져요.</p>
+      <div class="card">
+        <form id="smForm">
+          <input type="hidden" id="smId">
+          <div class="inline-form">
+            <div><label>반</label><select id="smClass" required></select></div>
+            <div><label>수업일</label><input id="smDate" type="date" required></div>
+            <div class="full"><label>제목</label><input id="smTitle" required placeholder="예) 중세 국어의 표기 · 이어 적기와 끊어 적기"></div>
+            <div class="full"><label>이 수업 복습 QUIZ <span class="muted">(학생 화면에 '이 수업 복습 QUIZ 풀기' 버튼이 생겨요)</span></label><select id="smTest"></select></div>
+          </div>
+          <label>정리 내용</label>
+          <textarea id="smBody" style="min-height:220px;font-size:14.5px" placeholder="# 이어 적기 (연철)
+- 앞말의 받침을 뒷말의 첫소리로 옮겨 적기
+- 소리 나는 대로 적는 **표음적 표기**
+
+# 끊어 적기 (분철)
+- 형태소의 본 모양을 밝혀 적기
+- **표의적 표기**"></textarea>
+          <div class="muted small" style="margin-top:6px;line-height:1.7">· 빈 줄로 나눈 덩어리가 카드 한 장이 됩니다. 첫 줄을 <b># 소제목</b>으로 쓰고, 내용은 <b>-</b> 로 시작하면 깔끔해요.<br>· <b>**강조할 말**</b> 처럼 쓰면 카드에서 형광펜으로 칠해집니다.</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+            <button type="button" class="btn btn-sub" id="smMake">카드뉴스 자동 만들기</button>
+            <label class="btn btn-ghost" style="margin:0;cursor:pointer">이미지 직접 올리기<input type="file" id="smFiles" accept="image/*" multiple hidden></label>
+            <span class="muted small" id="smInfo" style="align-self:center"></span>
+          </div>
+          <div class="cn-thumbs" id="smThumbs" style="margin-top:10px"></div>
+          <div style="display:flex;gap:8px;margin-top:14px"><button class="btn btn-main" id="smSave">저장</button><button type="button" class="btn btn-ghost" id="smReset">새로 쓰기</button></div>
+        </form>
+      </div>
+      <div class="card section-gap"><div class="tbl-wrap"><table class="tbl" id="smTable"></table></div></div>
+    </section>
+
+    <!-- QUIZ 현황 · 성적표 -->
+    <section data-section="qstat" hidden>
+      <h1 class="page-title">QUIZ 현황 · 성적표</h1>
+      <p class="page-desc">반 학생들이 복습 QUIZ를 풀었는지 한눈에 보고, 문항별 오답 통계와 학생별 QUIZ 성적표(PNG)를 만들 수 있어요.</p>
+      <div class="card">
+        <div class="inline-form" style="grid-template-columns:200px 170px 170px auto;align-items:end">
+          <div><label>반</label><select id="qsClass"></select></div>
+          <div><label>시작일</label><input id="qsFrom" type="date"></div>
+          <div><label>종료일</label><input id="qsTo" type="date"></div>
+          <div><button class="btn btn-main" id="qsLoad">불러오기</button></div>
+        </div>
+      </div>
+      <div class="card section-gap"><b>복습 QUIZ 현황표</b> <span class="muted small">(점수는 가장 높은 점수 · 괄호는 푼 횟수 · QUIZ 제목을 누르면 문항별 통계)</span>
+        <div class="tbl-wrap" style="margin-top:10px"><table class="tbl qs-tbl" id="qsTable"></table></div></div>
+      <div class="card section-gap" id="qsItemCard" hidden></div>
+      <div class="card section-gap"><b>국어 개념 CHECK QUIZ 완성도</b> <span class="muted small">(분야별로 최근에 맞힌 문항 비율)</span>
+        <div class="tbl-wrap" style="margin-top:10px"><table class="tbl qs-tbl" id="qsConcept"></table></div></div>
+      <div class="card section-gap"><b>학생별 QUIZ 성적표</b>
+        <p class="muted small" style="margin:4px 0 12px">학생을 고르고 코멘트를 확인한 뒤 '올리기'를 누르면 학생 계정 'TEST 결과 &amp; 피드백'에 성적표가 올라가요. 같은 기간으로 다시 올리면 새 성적표로 바뀝니다.</p>
+        <div class="grid-2" style="gap:16px;align-items:start">
+          <div><div class="tbl-wrap"><table class="tbl" id="qsStuTable"></table></div>
+            <button class="btn btn-sub" id="qsAll" style="margin-top:10px">전체 학생 성적표 한 번에 올리기</button></div>
+          <div id="qsPreviewBox" hidden>
+            <label>사승훈T 코멘트</label><textarea id="qsNote" style="min-height:110px"></textarea>
+            <div style="display:flex;gap:8px;margin:10px 0"><button class="btn btn-ghost btn-sm" id="qsAutoNote">코멘트 자동 작성</button><button class="btn btn-main btn-sm" id="qsUpload">이 학생 성적표 올리기</button></div>
+            <div class="card-preview" id="qsPreview"></div>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- 포도알 -->
@@ -260,11 +329,16 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 <script src="js/config.js"></script>
 <script src="js/common.js"></script>
 <script src="js/quiz.js"></script>
 <script src="js/grape.js"></script>
 <script src="js/youtube.js"></script>
+<script src="js/report.js"></script>
+<script src="js/quizstats.js"></script>
+<script src="js/cardnews.js"></script>
+<script src="js/admin-extra.js" defer></script>
 <script>
 let CLASSES = [];
 let STUDENTS = [];
@@ -275,6 +349,7 @@ function showPage(page) {
   document.querySelectorAll("[data-section]").forEach((s) => (s.hidden = s.dataset.section !== page));
   document.querySelectorAll(".nav button").forEach((b) => b.classList.toggle("active", b.dataset.page === page));
   document.querySelector(".side").classList.remove("open");
+  (window.EXTRA_LOADERS?.[page] || (() => {}))();
   ({ home: loadAlerts, classes: renderClasses, quiz: loadQuizzes, grape: loadGrapes, students: renderStudents, reports: loadReports, materials: loadMaterials, shorts: loadShorts, curriculum: loadCurriculum }[page] || (() => {}))();
 }
 
@@ -674,7 +749,8 @@ $("classTable").addEventListener("click", async (e) => {
 
 /* ---------------- 복습 QUIZ 관리 ---------------- */
 let QUIZZES = [], PARSED = [];
-const QK = { lesson: "수업 TEST", final: "마무리 TEST", clinic: "클리닉 TEST", quiz: "자유 QUIZ" };
+const QK = { lesson: "수업 TEST", final: "마무리 TEST", clinic: "클리닉 TEST", quiz: "자유 QUIZ", concept: "개념 CHECK" };
+let quizFilter = "review";
 let VPARSED = [];
 function parsedTable(list, title) {
   const probs = SSHQ.problems(list);
@@ -696,11 +772,12 @@ $("qAutoTitle").addEventListener("click", () => {
   const d = $("qDate").value; if (!d) { SSH.toast("날짜를 먼저 골라 주세요.", true); return; }
   const [, m, day] = d.split("-").map(Number);
   const cls = $("qClass").value ? className($("qClass").value).replace(/\s*국어$/, "") + " " : "";
+  if ($("qKind").value === "concept") { $("qTitle").value = `${$("qCat").value.trim() || "개념"} CHECK (${m}/${day})`; return; }
   $("qTitle").value = `${cls}${m}월 ${day}일 ${QK[$("qKind").value]}`;
 });
 function resetQuizForm() {
   $("qId").value = ""; $("qTitle").value = ""; $("qText").value = ""; $("qVarText").value = ""; $("qPublic").checked = false;
-  $("qPreview").innerHTML = ""; $("qWrongCard").hidden = true; $("qSave").textContent = "QUIZ 저장";
+  $("qPreview").innerHTML = ""; $("qWrongCard").hidden = true; $("qSave").textContent = "QUIZ 저장"; $("qCat").value = "";
 }
 $("qReset").addEventListener("click", resetQuizForm);
 $("quizForm").addEventListener("submit", async (e) => {
@@ -708,7 +785,11 @@ $("quizForm").addEventListener("submit", async (e) => {
   const probs = showParsed();
   if (!PARSED.length) { SSH.toast("문제를 붙여넣어 주세요.", true); return; }
   if (probs.length && !confirm("확인이 필요한 문제가 있습니다. 그래도 저장할까요?")) return;
-  const row = { kind: $("qKind").value, class_id: $("qClass").value || null, test_date: $("qDate").value, title: $("qTitle").value.trim(),
+  const isC = $("qKind").value === "concept";
+  const old = QUIZZES.find((x) => x.id === $("qId").value);
+  if (old) PARSED = SSHQ.keepCards(PARSED, old.questions);
+  if (isC && !$("qCat").value.trim()) { SSH.toast("개념 분야를 입력해 주세요. (예: 문법 개념)", true); return; }
+  const row = { kind: $("qKind").value, class_id: isC ? null : $("qClass").value || null, category: isC ? $("qCat").value.trim() : null, test_date: $("qDate").value, title: $("qTitle").value.trim(),
     is_public: $("qPublic").checked, questions: PARSED, source_text: $("qText").value,
     variant_questions: VPARSED, variant_source_text: $("qVarText").value };
   const id = $("qId").value;
@@ -724,19 +805,28 @@ async function loadQuizzes() {
     SSH.sb.from("quiz_attempts").select("test_id, student_id").limit(5000),
   ]);
   QUIZZES = data || [];
+  const shown = QUIZZES.filter((t) => (quizFilter === "concept") === (t.kind === "concept"))
+    .sort((a, b) => (quizFilter === "concept" ? (a.sort_order || 0) - (b.sort_order || 0) || String(a.category).localeCompare(String(b.category)) : 0));
   const solved = {}; (att || []).forEach((a) => ((solved[a.test_id] = solved[a.test_id] || new Set()).add(a.student_id)));
   $("quizTable").innerHTML = "<tr><th>날짜</th><th>종류</th><th>반</th><th>제목</th><th>문항</th><th>푼 학생</th><th></th></tr>" +
-    (QUIZZES.length ? QUIZZES.map((t) => `<tr><td>${SSH.fmtDate(t.test_date)}</td><td>${QK[t.kind]}</td><td>${t.class_id ? SSH.esc(className(t.class_id)) : "-"}</td>
+    (shown.length ? shown.map((t) => `<tr><td>${SSH.fmtDate(t.test_date)}</td><td>${QK[t.kind]}</td><td>${t.kind === "concept" ? `<span class="badge badge-blue">${SSH.esc(t.category || "")}</span>` : t.class_id ? SSH.esc(className(t.class_id)) : "-"}</td>
       <td>${SSH.esc(t.title)} ${t.is_public ? '<span class="badge badge-gold">홍보 공개</span>' : ""}</td><td>${(t.questions || []).length}${(t.variant_questions || []).length ? ` <span class="muted small">+변형 ${(t.variant_questions || []).length}</span>` : ""}</td><td>${solved[t.id]?.size || 0}명</td>
       <td><div class="row-actions"><button class="btn btn-sub btn-sm" data-qedit="${t.id}">수정</button><button class="btn btn-ghost btn-sm" data-qtry="${t.id}">풀어보기</button><button class="btn btn-danger btn-sm" data-qdel="${t.id}">삭제</button></div></td></tr>`).join("")
       : '<tr><td colspan="7" class="muted">등록된 QUIZ가 없습니다.</td></tr>');
 }
+$("quizFilter").addEventListener("click", (e) => {
+  const c = e.target.closest(".chip"); if (!c) return;
+  quizFilter = c.dataset.f; document.querySelectorAll("#quizFilter .chip").forEach((x) => x.classList.toggle("active", x === c)); loadQuizzes();
+});
+function syncQKind() { const c = $("qKind").value === "concept"; $("qCatWrap").hidden = !c; $("qClass").disabled = c; }
+$("qKind").addEventListener("change", syncQKind);
 $("quizTable").addEventListener("click", async (e) => {
   const ed = e.target.closest("[data-qedit]"), tr = e.target.closest("[data-qtry]"), del = e.target.closest("[data-qdel]");
   if (ed) {
     const t = QUIZZES.find((x) => x.id === ed.dataset.qedit);
     $("qId").value = t.id; $("qKind").value = t.kind; $("qClass").value = t.class_id || ""; $("qDate").value = t.test_date;
-    $("qTitle").value = t.title; $("qPublic").checked = t.is_public; $("qText").value = t.source_text || ""; $("qVarText").value = t.variant_source_text || "";
+    $("qTitle").value = t.title; $("qPublic").checked = t.is_public; $("qCat").value = t.category || ""; syncQKind();
+    $("qText").value = t.source_text || SSHQ.toText(t.questions || []); $("qVarText").value = t.variant_source_text || SSHQ.toText(t.variant_questions || []);
     $("qSave").textContent = "수정 내용 저장"; showParsed(); showWrongEditor(t);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }

@@ -53,8 +53,19 @@
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   };
 
-  SSH.kindLabel = { lesson: "수업 TEST · 마무리 TEST", clinic: "클리닉 TEST", mock: "꼭풀 모의고사" };
+  SSH.kindLabel = { lesson: "수업 TEST · 마무리 TEST", clinic: "클리닉 TEST", mock: "꼭풀 모의고사", quiz: "복습 QUIZ 성적표" };
 
+  SSH.addDays = function (ymd, n) {
+    const [y, m, d] = ymd.split("-").map(Number);
+    const t = new Date(y, m - 1, d + n, 12);
+    return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+  };
+  SSH.copyText = async function (text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) {
+      const ta = document.createElement("textarea"); ta.value = text; ta.style.cssText = "position:fixed;left:-9999px";
+      document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand("copy"); } catch (e2) {} ta.remove(); return ok;
+    }
+  };
   SSH.toast = function (msg, isError) {
     let el = document.getElementById("ssh-toast");
     if (!el) {
@@ -113,10 +124,10 @@
   };
 
   // 저장된 분석지 이미지 주소(1시간 유효)
-  SSH.signedUrls = async function (paths) {
+  SSH.signedUrls = async function (paths, bucket) {
     const list = paths.filter(Boolean);
     if (!list.length) return {};
-    const { data, error } = await SSH.sb.storage.from("reports").createSignedUrls(list, 3600);
+    const { data, error } = await SSH.sb.storage.from(bucket || "reports").createSignedUrls(list, 3600);
     if (error) return {};
     const map = {};
     data.forEach((d) => { if (d.signedUrl) map[d.path] = d.signedUrl; });

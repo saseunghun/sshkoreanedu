@@ -22,6 +22,8 @@
       const qm = line.match(/^(\d{1,3})\s*[.)．]\s*(.*)$/);
       const am = line.match(/^(?:\[?\s*(?:정답|답)\s*\]?)\s*[:：)]?\s*(.+)$/);
       const em = line.match(/^(?:\[?\s*(?:해설|풀이)\s*\]?)\s*[:：)]?\s*(.*)$/);
+      const rm = line.match(/^(?:\[?\s*(?:모범\s*답안|예시\s*답안|떠올리기)\s*\]?)\s*[:：)]?\s*(.+)$/);
+      if (rm && cur && field !== "exp") { cur.answer = rm[1].trim(); cur.recall = true; field = "ans"; continue; }
       if (qm && (!cur || field !== "q" || cur.choices.length || !cur.q)) {
         push(); cur = { no: Number(qm[1]), q: qm[2], choices: [], answer: "", exp: "" }; field = "q"; continue;
       }
@@ -43,7 +45,8 @@
 
   function finish(c) {
     let type = "short", answer = c.answer.trim();
-    if (c.choices.length >= 2) {
+    if (c.recall) type = "recall";
+    else if (c.choices.length >= 2) {
       type = "mc";
       const ci = CIRCLED.indexOf(answer[0]);
       answer = ci >= 0 ? String(ci + 1) : (answer.match(/\d+/) || [""])[0];
@@ -53,6 +56,23 @@
     }
     return { no: c.no, type, q: c.q.trim(), choices: c.choices, answer, exp: c.exp.trim() };
   }
+
+  // 저장된 문제 → 붙여넣기 형식 글 (기본 문제를 고칠 때 사용)
+  Q.toText = function (qs) {
+    return (qs || []).map((q, i) => {
+      const L = [`${i + 1}. ${q.q}`];
+      if (q.type === "mc") L.push(q.choices.map((c, k) => `${CIRCLED[k]} ${c}`).join(" "), `정답: ${CIRCLED[Number(q.answer) - 1] || q.answer}`);
+      else if (q.type === "recall") L.push(`모범답안: ${q.answer}`);
+      else L.push(`정답: ${q.answer}`);
+      if (q.exp) L.push(`해설: ${q.exp}`);
+      return L.join("\n");
+    }).join("\n\n");
+  };
+  // 다시 읽은 문제에 기존 암기 카드 앞/뒷면 정보 이어 붙이기
+  Q.keepCards = function (fresh, old) {
+    const m = {}; (old || []).forEach((q) => (m[q.q] = q));
+    return fresh.map((q) => (m[q.q] && (m[q.q].front || m[q.q].back) ? { ...q, front: m[q.q].front, back: m[q.q].back } : q));
+  };
 
   Q.problems = function (qs) {
     const p = [];
@@ -64,29 +84,34 @@
     return p;
   };
 
-  Q.typeLabel = { mc: "객관식", short: "단답형", ox: "OX" };
+  Q.typeLabel = { mc: "객관식", short: "단답형", ox: "OX", recall: "떠올리기" };
 
   const norm = (s) => String(s).toLowerCase().replace(/[\s.,·'"‘’“”()<>〈〉《》\[\]-]/g, "");
   Q.check = function (q, given) {
+    if (q.type === "recall") return given === "O";
     if (q.type === "short") return q.answer.split(/[\/|]/).map(norm).filter(Boolean).includes(norm(given));
     return String(given) === String(q.answer);
   };
-  Q.answerText = (q) => (q.type === "mc" ? `${CIRCLED[Number(q.answer) - 1] || q.answer} ${q.choices[Number(q.answer) - 1] || ""}` : q.answer.split(/[\/|]/)[0]);
+  Q.answerText = (q) => (q.type === "mc" ? `${CIRCLED[Number(q.answer) - 1] || q.answer} ${q.choices[Number(q.answer) - 1] || ""}` : q.type === "recall" ? q.answer : q.answer.split(/[\/|]/)[0]);
+  const MODE = { wrong: "내가 틀린 문제", all: "전체 문제", random: "랜덤 문제", note: "오답 노트", variant: "변형 문제" };
+  const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
   /* ---------- 문제 풀기 화면 ----------
-     opts: { title, questions, onlyNos: [번호] | null, mode: 'wrong'|'all', onFinish(score,total) → Promise<html|null> } */
+     opts: { title, questions, onlyNos: [번호] | null, mode: 'wrong'|'all'|'random'|'note', count(랜덤 문항 수),
+             onFinish(score, total, answers[{i, ok, a}]) → Promise<html|null> } */
   Q.run = function (opts) {
     const pool = opts.questions.map((q, i) => ({ ...q, idx: i + 1 }))
       .filter((q) => !opts.onlyNos || opts.onlyNos.includes(q.idx));
     // 전체 풀기는 순서를 섞어 답 순서 외우기 방지
-    const list = opts.mode === "all" ? pool.sort(() => Math.random() - 0.5) : pool;
+    let list = ["all", "random", "note"].includes(opts.mode) ? shuffle(pool) : pool;
+    if (opts.count) list = list.slice(0, opts.count);
     let i = 0, score = 0, answered = false;
-    const wrongs = [];
+    const wrongs = [], answers = [];
 
     const ov = document.createElement("div");
     ov.className = "quiz-ov";
     ov.innerHTML = `<div class="quiz-box"><div class="quiz-top"><b>${esc(opts.title)}</b>
-      <span class="quiz-mode">${opts.mode === "wrong" ? "내가 틀린 문제" : "전체 문제"}</span>
+      <span class="quiz-mode">${opts.modeLabel || MODE[opts.mode] || "전체 문제"}</span>
       <button class="quiz-x" aria-label="닫기">✕</button></div>
       <div class="quiz-prog"><span></span></div><div class="quiz-body"></div></div>`;
     document.body.appendChild(ov);
@@ -102,10 +127,18 @@
       let input = "";
       if (q.type === "mc") input = `<div class="quiz-choices">${q.choices.map((c, k) => `<button class="quiz-choice" data-v="${k + 1}"><b>${CIRCLED[k]}</b> ${esc(c)}</button>`).join("")}</div>`;
       else if (q.type === "ox") input = `<div class="quiz-ox"><button class="quiz-choice" data-v="O">O</button><button class="quiz-choice" data-v="X">X</button></div>`;
+      else if (q.type === "recall") input = `<div class="quiz-recall"><div class="muted small">답을 머릿속으로 떠올리거나 공책에 써 본 뒤 확인하세요.</div><button class="btn btn-main quiz-reveal">정답 확인</button></div>`;
       else input = `<form class="quiz-short"><input placeholder="정답을 입력하세요" autocomplete="off"><button class="btn btn-main">확인</button></form>`;
       body.innerHTML = `<div class="quiz-count">${i + 1} / ${list.length} <span>· 원래 ${q.idx}번 · ${Q.typeLabel[q.type]}</span></div>
         <div class="quiz-q">${esc(q.q)}</div>${input}<div class="quiz-result"></div>`;
       body.querySelectorAll(".quiz-choice").forEach((b) => (b.onclick = () => answer(b.dataset.v, b)));
+      const rv = body.querySelector(".quiz-reveal");
+      if (rv) rv.onclick = () => {
+        body.querySelector(".quiz-recall").innerHTML = `<div class="quiz-model"><b>모범 답안</b><div>${esc(q.answer)}</div>${q.exp ? `<div class="muted small" style="margin-top:6px">${esc(q.exp)}</div>` : ""}</div>
+          <div class="muted small" style="margin:10px 0 6px">내가 떠올린 답과 비교해 보세요.</div>
+          <div class="quiz-ox"><button class="quiz-choice self" data-v="O">맞혔어요 ⭕</button><button class="quiz-choice self" data-v="X">다시 볼래요 ❌</button></div>`;
+        body.querySelectorAll(".quiz-choice.self").forEach((b) => (b.onclick = () => answer(b.dataset.v, b)));
+      };
       const f = body.querySelector(".quiz-short");
       if (f) { f.onsubmit = (e) => { e.preventDefault(); answer(f.querySelector("input").value.trim(), null); }; setTimeout(() => f.querySelector("input").focus(), 50); }
     }
@@ -115,10 +148,18 @@
       answered = true;
       const q = list[i], ok = Q.check(q, v);
       if (ok) score++; else wrongs.push(q);
+      answers.push({ i: q.idx, ok, a: String(v).slice(0, 200) });
       body.querySelectorAll(".quiz-choice").forEach((b) => {
         b.disabled = true;
-        if (b.dataset.v === String(q.answer)) b.classList.add("right");
+        if (q.type !== "recall" && b.dataset.v === String(q.answer)) b.classList.add("right");
+        if (q.type === "recall" && b.dataset.v === v) b.classList.add(ok ? "right" : "wrong");
       });
+      if (q.type === "recall") {
+        body.querySelector(".quiz-result").innerHTML = `<div class="quiz-verdict ${ok ? "ok" : "no"}">${ok ? "좋아요!" : "오답 노트에 담았어요."}</div>
+          <button class="btn btn-main quiz-next">${i + 1 < list.length ? "다음 문제 →" : "결과 보기"}</button>`;
+        body.querySelector(".quiz-next").onclick = () => { i++; i < list.length ? show() : end(); };
+        return;
+      }
       if (btn && !ok) btn.classList.add("wrong");
       const inp = body.querySelector(".quiz-short input"); if (inp) inp.disabled = true;
       body.querySelector(".quiz-result").innerHTML = `<div class="quiz-verdict ${ok ? "ok" : "no"}">${ok ? "정답이에요!" : "아쉬워요!"}</div>
@@ -132,7 +173,7 @@
       bar.style.width = "100%";
       body.innerHTML = `<div class="quiz-end"><div class="quiz-score">${score} / ${list.length}</div><div class="muted">결과를 저장하는 중...</div></div>`;
       let extra = "";
-      try { extra = (opts.onFinish && (await opts.onFinish(score, list.length))) || ""; } catch (e) { extra = ""; }
+      try { extra = (opts.onFinish && (await opts.onFinish(score, list.length, answers))) || ""; } catch (e) { extra = ""; }
       body.innerHTML = `<div class="quiz-end">
         <div class="quiz-score">${score} / ${list.length}</div>
         <div class="quiz-msg">${score === list.length ? "모두 맞혔어요! 완벽해요 👏" : score / list.length >= 0.7 ? "잘했어요! 틀린 문제만 한 번 더 볼까요?" : "괜찮아요, 틀린 문제를 다시 풀어 보면 확실해져요."}</div>
@@ -145,12 +186,65 @@
         </div></div>`;
       body.querySelectorAll("[data-a]").forEach((b) => (b.onclick = () => {
         const a = b.dataset.a; close();
-        if (a === "retry") Q.run({ ...opts, onlyNos: wrongs.map((q) => q.idx), mode: "wrong", onFinish: null, onAll: null, title: opts.title });
+        if (a === "retry") Q.run({ ...opts, onlyNos: wrongs.map((q) => q.idx), mode: "wrong", count: null, modeLabel: null, onFinish: opts.onRetryFinish || null, onAll: null, title: opts.title });
         if (a === "all") opts.onAll();
       }));
     }
 
     if (!list.length) { body.innerHTML = '<div class="quiz-end"><div class="quiz-msg">풀 문제가 없습니다.</div></div>'; return; }
+    show();
+  };
+
+  /* ---------- 암기 카드 ----------
+     opts: { title, questions } · 앞면 = 개념/어휘, 뒷면 = 뜻/정답 */
+  Q.cardFront = (q) => q.front || q.q;
+  Q.cardBack = (q) => q.back || (q.type === "mc" ? q.choices[Number(q.answer) - 1] : q.answer.replace(/\s*\/\s*/g, " / ")) + (q.exp && !q.back ? `\n\n${q.exp}` : "");
+  Q.flash = function (opts) {
+    let cards = opts.questions.map((q, i) => ({ q, idx: i + 1 }));
+    let i = 0, flipped = false, known = new Set(), again = new Set();
+    const ov = document.createElement("div");
+    ov.className = "quiz-ov";
+    ov.innerHTML = `<div class="quiz-box"><div class="quiz-top"><b>${esc(opts.title)}</b><span class="quiz-mode">암기 카드</span><button class="quiz-x" aria-label="닫기">✕</button></div>
+      <div class="quiz-prog"><span></span></div><div class="quiz-body"></div></div>`;
+    document.body.appendChild(ov);
+    document.body.style.overflow = "hidden";
+    const body = ov.querySelector(".quiz-body"), bar = ov.querySelector(".quiz-prog span");
+    const close = () => { ov.remove(); document.body.style.overflow = ""; };
+    ov.querySelector(".quiz-x").onclick = close;
+    function show() {
+      flipped = false;
+      bar.style.width = `${(i / cards.length) * 100}%`;
+      const c = cards[i];
+      body.innerHTML = `<div class="quiz-count">${i + 1} / ${cards.length} <span>· 알아요 ${known.size} · 다시 ${again.size}</span></div>
+        <div class="flash-card" tabindex="0"><div class="flash-in"><div class="flash-face front"><small>개념 · 어휘</small><div>${esc(Q.cardFront(c.q))}</div><em>눌러서 뒤집기</em></div>
+        <div class="flash-face back"><small>뜻 · 정답</small><div>${esc(Q.cardBack(c.q))}</div></div></div></div>
+        <div class="flash-actions"><button class="btn btn-ghost" data-f="prev" ${i === 0 ? "disabled" : ""}>← 이전</button>
+        <button class="btn btn-sub" data-f="again">다시 볼래요</button><button class="btn btn-main" data-f="know">알아요 ✓</button></div>
+        <div style="text-align:center;margin-top:10px"><button class="btn btn-ghost btn-sm" data-f="shuffle">카드 섞기</button></div>`;
+      const card = body.querySelector(".flash-card");
+      card.onclick = () => { flipped = !flipped; card.classList.toggle("flipped", flipped); };
+      body.querySelectorAll("[data-f]").forEach((b) => (b.onclick = () => act(b.dataset.f)));
+    }
+    function act(a) {
+      const c = cards[i];
+      if (a === "prev") { i = Math.max(0, i - 1); return show(); }
+      if (a === "shuffle") { cards = shuffle(cards); i = 0; return show(); }
+      if (a === "know") { known.add(c.idx); again.delete(c.idx); }
+      if (a === "again") { again.add(c.idx); known.delete(c.idx); }
+      i++;
+      if (i < cards.length) return show();
+      bar.style.width = "100%";
+      body.innerHTML = `<div class="quiz-end"><div class="quiz-score">${known.size} / ${cards.length}</div>
+        <div class="quiz-msg">${again.size ? `다시 볼 카드가 ${again.size}장 있어요.` : "모든 카드를 알고 있어요! 이제 QUIZ로 확인해 볼까요?"}</div>
+        <div class="quiz-end-actions">${again.size ? '<button class="btn btn-main" data-e="again">다시 볼 카드만 보기</button>' : ""}
+        <button class="btn btn-sub" data-e="restart">처음부터</button><button class="btn btn-ghost" data-e="close">닫기</button></div></div>`;
+      body.querySelectorAll("[data-e]").forEach((b) => (b.onclick = () => {
+        if (b.dataset.e === "close") return close();
+        if (b.dataset.e === "again") cards = cards.filter((c) => again.has(c.idx));
+        i = 0; known = new Set(); again = new Set(); show();
+      }));
+    }
+    if (!cards.length) { body.innerHTML = '<div class="quiz-end"><div class="quiz-msg">카드가 없습니다.</div></div>'; return; }
     show();
   };
 })();
