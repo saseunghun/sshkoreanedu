@@ -472,14 +472,16 @@ async function loadQuiz() {
     return `<div class="card quiz-item"><div><div class="qi-title">${SSH.esc(t.title)}</div>
       <div class="muted small">${QKIND[t.kind] || ""} · ${SSH.fmtDate(t.test_date)} · ${n}문항${wn.length ? ` · <b style="color:var(--red)">내 오답 ${wn.length}개</b>` : ""}${got ? ` · <b style="color:#2f7a3c">✓ 완료 (${SSH.fmtDateTime(got)})</b>` : ""}</div></div>
       <div class="qi-actions">${wn.length ? `<button class="btn btn-main btn-sm" data-q="${t.id}" data-m="wrong">틀린 문제 먼저 (${wn.length})</button>` : ""}
-      <button class="btn ${wn.length ? "btn-sub" : "btn-main"} btn-sm" data-q="${t.id}" data-m="all">전체 풀기</button></div></div>`;
+      <button class="btn ${wn.length ? "btn-sub" : "btn-main"} btn-sm" data-q="${t.id}" data-m="all">전체 풀기</button>
+      ${(t.variant_questions || []).length ? `<button class="btn btn-sub btn-sm" data-q="${t.id}" data-m="variant">변형 문제 (${t.variant_questions.length})</button>` : ""}</div></div>`;
   }).join("");
   box.querySelectorAll("[data-q]").forEach((b) => b.addEventListener("click", () => startQuiz(b.dataset.q, b.dataset.m)));
 }
 function startQuiz(id, mode) {
   const t = TESTS.find((x) => x.id === id);
   SSHQ.run({
-    title: t.title, questions: t.questions || [], mode, onlyNos: mode === "wrong" ? WRONGS[id] : null,
+    title: mode === "variant" ? `${t.title} · 변형 문제` : t.title, questions: mode === "variant" ? t.variant_questions || [] : t.questions || [],
+    mode: mode === "variant" ? "all" : mode, onlyNos: mode === "wrong" ? WRONGS[id] : null,
     onAll: () => startQuiz(id, "all"),
     onFinish: async (score, total) => {
       const { error } = await SSH.sb.rpc("finish_quiz", { p_test_id: id, p_mode: mode, p_score: score, p_total: total });

@@ -194,6 +194,12 @@
 3. 주격 조사 '가'는 15세기에도 쓰였다.
 정답: X"></textarea>
           <div class="muted small" style="margin-top:6px;line-height:1.7">· 보기(①~⑤)가 있으면 객관식, 정답이 O/X면 OX, 나머지는 단답형으로 읽습니다.<br>· 단답형 정답이 여러 개면 <b>/</b> 로 나눠 쓰세요. (띄어쓰기·문장부호는 무시하고 채점)</div>
+          <label style="margin-top:18px">변형 문제 붙여넣기 <span class="muted">(선택 · 같은 내용을 OX·단답형 등으로 바꾼 문제)</span></label>
+          <textarea id="qVarText" style="min-height:160px;font-size:14px" placeholder="원래 문제와 같은 형식으로 붙여넣으세요.
+1. 이어적기는 앞말의 받침을 뒷말의 첫소리로 옮겨 적는 방식이다.
+정답: O
+해설: ..."></textarea>
+          <div class="muted small" style="margin-top:6px">학생 화면에 '변형 문제 풀기' 버튼이 따로 생겨요. 틀린 문항 번호는 원래 문제 기준입니다.</div>
           <div style="display:flex;gap:8px;margin-top:12px"><button type="button" class="btn btn-sub" id="qParse">문제 읽기 (미리보기)</button><button class="btn btn-main" id="qSave">QUIZ 저장</button><button type="button" class="btn btn-ghost" id="qReset">새로 쓰기</button></div>
           <div id="qPreview" style="margin-top:14px"></div>
         </form>
@@ -669,15 +675,20 @@ $("classTable").addEventListener("click", async (e) => {
 /* ---------------- 복습 QUIZ 관리 ---------------- */
 let QUIZZES = [], PARSED = [];
 const QK = { lesson: "수업 TEST", final: "마무리 TEST", clinic: "클리닉 TEST", quiz: "자유 QUIZ" };
+let VPARSED = [];
+function parsedTable(list, title) {
+  const probs = SSHQ.problems(list);
+  return `<div style="font-weight:800;margin:14px 0 8px">${title} ${list.length}문항을 읽었습니다.</div>` +
+    (probs.length ? `<div class="alert-item" style="display:block">${probs.map(SSH.esc).join("<br>")}</div>` : "") +
+    `<div class="tbl-wrap"><table class="tbl"><tr><th>번호</th><th>유형</th><th>문제</th><th>정답</th></tr>${list.map((q, i) => `<tr><td>${i + 1}</td><td><span class="badge badge-green">${SSHQ.typeLabel[q.type]}</span></td>
+      <td class="small" style="white-space:pre-wrap">${SSH.esc(q.q.slice(0, 120))}${q.choices.length ? `<div class="muted">${q.choices.length}개 보기</div>` : ""}</td><td><b>${SSH.esc(SSHQ.answerText(q))}</b></td></tr>`).join("")}</table></div>`;
+}
 function showParsed() {
   PARSED = SSHQ.parse($("qText").value);
-  const probs = SSHQ.problems(PARSED);
-  $("qPreview").innerHTML = PARSED.length
-    ? `<div style="font-weight:800;margin-bottom:8px">${PARSED.length}문항을 읽었습니다.</div>` +
-      (probs.length ? `<div class="alert-item" style="display:block">${probs.map(SSH.esc).join("<br>")}</div>` : "") +
-      `<div class="tbl-wrap"><table class="tbl"><tr><th>번호</th><th>유형</th><th>문제</th><th>정답</th></tr>${PARSED.map((q, i) => `<tr><td>${i + 1}</td><td><span class="badge badge-green">${SSHQ.typeLabel[q.type]}</span></td>
-        <td class="small" style="white-space:pre-wrap">${SSH.esc(q.q.slice(0, 120))}${q.choices.length ? `<div class="muted">${q.choices.length}개 보기</div>` : ""}</td><td><b>${SSH.esc(SSHQ.answerText(q))}</b></td></tr>`).join("")}</table></div>`
-    : '<div class="muted">읽은 문제가 없습니다. 문제 앞에 "1." 같은 번호가 있는지 확인해 주세요.</div>';
+  VPARSED = SSHQ.parse($("qVarText").value);
+  const probs = [...SSHQ.problems(PARSED), ...SSHQ.problems(VPARSED).map((p) => "변형 " + p)];
+  $("qPreview").innerHTML = (PARSED.length ? parsedTable(PARSED, "원래 문제") : '<div class="muted">원래 문제를 읽지 못했습니다. 문제 앞에 "1." 같은 번호가 있는지 확인해 주세요.</div>') +
+    (VPARSED.length ? parsedTable(VPARSED, "변형 문제") : "");
   return probs;
 }
 $("qParse").addEventListener("click", showParsed);
@@ -688,7 +699,7 @@ $("qAutoTitle").addEventListener("click", () => {
   $("qTitle").value = `${cls}${m}월 ${day}일 ${QK[$("qKind").value]}`;
 });
 function resetQuizForm() {
-  $("qId").value = ""; $("qTitle").value = ""; $("qText").value = ""; $("qPublic").checked = false;
+  $("qId").value = ""; $("qTitle").value = ""; $("qText").value = ""; $("qVarText").value = ""; $("qPublic").checked = false;
   $("qPreview").innerHTML = ""; $("qWrongCard").hidden = true; $("qSave").textContent = "QUIZ 저장";
 }
 $("qReset").addEventListener("click", resetQuizForm);
@@ -698,11 +709,12 @@ $("quizForm").addEventListener("submit", async (e) => {
   if (!PARSED.length) { SSH.toast("문제를 붙여넣어 주세요.", true); return; }
   if (probs.length && !confirm("확인이 필요한 문제가 있습니다. 그래도 저장할까요?")) return;
   const row = { kind: $("qKind").value, class_id: $("qClass").value || null, test_date: $("qDate").value, title: $("qTitle").value.trim(),
-    is_public: $("qPublic").checked, questions: PARSED, source_text: $("qText").value };
+    is_public: $("qPublic").checked, questions: PARSED, source_text: $("qText").value,
+    variant_questions: VPARSED, variant_source_text: $("qVarText").value };
   const id = $("qId").value;
   const res = id ? await SSH.sb.from("tests").update(row).eq("id", id).select().single() : await SSH.sb.from("tests").insert(row).select().single();
   if (res.error) { SSH.toast("저장하지 못했습니다: " + res.error.message, true); return; }
-  SSH.toast(`${PARSED.length}문항 QUIZ를 저장했습니다.`);
+  SSH.toast(`${PARSED.length}문항${VPARSED.length ? ` + 변형 ${VPARSED.length}문항` : ""} QUIZ를 저장했습니다.`);
   $("qId").value = res.data.id; $("qSave").textContent = "수정 내용 저장";
   loadQuizzes(); showWrongEditor(res.data);
 });
@@ -715,7 +727,7 @@ async function loadQuizzes() {
   const solved = {}; (att || []).forEach((a) => ((solved[a.test_id] = solved[a.test_id] || new Set()).add(a.student_id)));
   $("quizTable").innerHTML = "<tr><th>날짜</th><th>종류</th><th>반</th><th>제목</th><th>문항</th><th>푼 학생</th><th></th></tr>" +
     (QUIZZES.length ? QUIZZES.map((t) => `<tr><td>${SSH.fmtDate(t.test_date)}</td><td>${QK[t.kind]}</td><td>${t.class_id ? SSH.esc(className(t.class_id)) : "-"}</td>
-      <td>${SSH.esc(t.title)} ${t.is_public ? '<span class="badge badge-gold">홍보 공개</span>' : ""}</td><td>${(t.questions || []).length}</td><td>${solved[t.id]?.size || 0}명</td>
+      <td>${SSH.esc(t.title)} ${t.is_public ? '<span class="badge badge-gold">홍보 공개</span>' : ""}</td><td>${(t.questions || []).length}${(t.variant_questions || []).length ? ` <span class="muted small">+변형 ${(t.variant_questions || []).length}</span>` : ""}</td><td>${solved[t.id]?.size || 0}명</td>
       <td><div class="row-actions"><button class="btn btn-sub btn-sm" data-qedit="${t.id}">수정</button><button class="btn btn-ghost btn-sm" data-qtry="${t.id}">풀어보기</button><button class="btn btn-danger btn-sm" data-qdel="${t.id}">삭제</button></div></td></tr>`).join("")
       : '<tr><td colspan="7" class="muted">등록된 QUIZ가 없습니다.</td></tr>');
 }
@@ -724,7 +736,7 @@ $("quizTable").addEventListener("click", async (e) => {
   if (ed) {
     const t = QUIZZES.find((x) => x.id === ed.dataset.qedit);
     $("qId").value = t.id; $("qKind").value = t.kind; $("qClass").value = t.class_id || ""; $("qDate").value = t.test_date;
-    $("qTitle").value = t.title; $("qPublic").checked = t.is_public; $("qText").value = t.source_text || "";
+    $("qTitle").value = t.title; $("qPublic").checked = t.is_public; $("qText").value = t.source_text || ""; $("qVarText").value = t.variant_source_text || "";
     $("qSave").textContent = "수정 내용 저장"; showParsed(); showWrongEditor(t);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
