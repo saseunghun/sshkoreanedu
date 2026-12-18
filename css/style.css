@@ -319,3 +319,31 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
 .grid-2 > * { min-width: 0; }
 .sum-text b.h { display: block; color: var(--green-dark); margin-top: 10px; }
 [hidden] { display: none !important; }
+
+/* 모르겠어요 · 서술형 쓰기 */
+.quiz-skip { display: block; width: 100%; margin-top: 10px; padding: 11px; border: 1.5px dashed #d6cbb8; background: #fffdf8; border-radius: 12px;
+  color: #7a6d5a; font-weight: 800; font-size: 14px; cursor: pointer; font-family: inherit; }
+.quiz-skip:hover { background: #f8f1e4; }
+.quiz-write { display: flex; flex-direction: column; gap: 8px; }
+.quiz-write textarea { width: 100%; font-size: 15px; line-height: 1.6; padding: 12px; border-radius: 12px; border: 1.5px solid var(--line); font-family: inherit; resize: vertical; }
+.quiz-result .quiz-model { margin-top: 10px; }
+.quiz-sub { display: flex; gap: 8px; margin-top: 10px; }
+.quiz-sub .quiz-skip { margin-top: 0; flex: 1; }
+.quiz-hint { flex: 0 0 auto; padding: 11px 16px; border: 1.5px solid #ead9b0; background: #fff8e6; border-radius: 12px; color: #8a6a26; font-weight: 800; font-size: 14px; cursor: pointer; font-family: inherit; }
+.quiz-hinttxt { margin-top: 8px; background: #fff8e6; border: 1px solid #f0e2bd; border-radius: 10px; padding: 9px 12px; font-size: 14.5px; color: #6b5420; letter-spacing: .04em; line-height: 1.6; }
+.quiz-hinttxt b { font-size: 16px; letter-spacing: .12em; }
+
+/* 쏙 SSOK 브랜드 (첫 화면) */
+.ssok-brand { padding: 6px 0 18px; }
+.ssok-mark { width: 104px; height: 104px; margin: 0 auto; border-radius: 30px; background: linear-gradient(150deg, #2f5938, #1f3d28); color: #fff;
+  display: grid; place-items: center; font-size: 58px; font-weight: 900; letter-spacing: -.04em; box-shadow: 0 14px 30px rgba(36,69,47,.25); position: relative; }
+.ssok-mark::after { content: ""; position: absolute; right: 14px; top: 14px; width: 12px; height: 12px; border-radius: 50%; background: #d6b77d; }
+.ssok-word { font-family: Georgia, "Times New Roman", serif; font-size: 34px; font-weight: 700; letter-spacing: .32em; color: var(--green-dark); margin: 16px 0 0 .32em; }
+.ssok-en { margin-top: 2px; font-size: 12px; color: var(--muted); letter-spacing: .06em; }
+.ssok-en b { color: #b8955a; font-size: 14px; }
+.ssok-tag { font-size: 15px; font-weight: 700; color: #5b6b5f; margin-top: 4px; }
+.ssok-tag b { color: var(--green-dark); }
+.ssok-who { display: flex; align-items: center; gap: 12px; text-align: left; background: #f7f3eb; border-radius: 14px; padding: 10px 12px; }
+.ssok-who img { width: 48px !important; height: 48px !important; border-radius: 10px !important; flex: 0 0 auto; }
+.ssok-who b { display: block; font-size: 15px; color: var(--green-dark); }
+.ssok-who span { font-size: 12px; color: var(--muted); }

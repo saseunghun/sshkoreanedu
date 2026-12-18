@@ -87,10 +87,66 @@
   Q.typeLabel = { mc: "객관식", short: "단답형", ox: "OX", recall: "떠올리기" };
 
   const norm = (s) => String(s).toLowerCase().replace(/[\s.,·'"‘’“”()<>〈〉《》\[\]-]/g, "");
-  Q.check = function (q, given) {
-    if (q.type === "recall") return given === "O";
-    if (q.type === "short") return q.answer.split(/[\/|]/).map(norm).filter(Boolean).includes(norm(given));
-    return String(given) === String(q.answer);
+  const SKIP = "__skip__";
+  Q.SKIP = SKIP;
+  const norm2 = (s) => norm(s).replace(/[&:;~!?…→·,/|]/g, "");
+  const bigrams = (s) => { const out = []; for (let k = 0; k < s.length - 1; k++) out.push(s.slice(k, k + 2)); return s.length === 1 ? [s] : out; };
+  // 유사도(%): 모범 답안의 내용이 학생 답안에 얼마나 들어 있는지(80%) + 학생 답안이 모범 답안과 얼마나 겹치는지(20%)
+  Q.similarity = function (model, given) {
+    const m = bigrams(norm2(model)), g = bigrams(norm2(given));
+    if (!m.length || !g.length) return 0;
+    const pool = {}; g.forEach((x) => (pool[x] = (pool[x] || 0) + 1));
+    let hit = 0; m.forEach((x) => { if (pool[x]) { pool[x]--; hit++; } });
+    return Math.round((0.8 * (hit / m.length) + 0.2 * (hit / g.length)) * 100);
+  };
+  Q.PASS = 80;
+  const isSpacing = (q) => /띄어\s*쓴|띄어쓰기/.test(q.q);
+  // 채점 → { ok, sim(유사도, 없으면 null), skip }
+  Q.grade = function (q, given) {
+    if (given === SKIP) return { ok: false, sim: null, skip: true };
+    if (q.type === "recall") {
+      if (isSpacing(q)) {
+        const sp = (x) => String(x).replace(/\([^)]*\)/g, "").replace(/[.,?!]/g, "").replace(/\s+/g, " ").trim();
+        return { ok: sp(given) === sp(q.answer), sim: null };
+      }
+      // 예시를 나열하는 문제(모범 답안이 '~ 등'으로 끝남): 학생이 쓴 항목이 모범 답안에 있는지로 채점
+      if (/등\s*$/.test(q.answer.trim())) {
+        const need = Number((q.q.match(/(\d+)\s*가지/) || [])[1]) || 3;
+        const items = String(given).split(/[,·\/\s]+/).map(norm2).filter((x) => x.length >= 1);
+        const model = norm2(q.answer);
+        const hit = items.filter((x) => model.includes(x)).length;
+        const sim = Math.round((Math.min(hit, need) / need) * 100);
+        return { ok: sim >= Q.PASS && items.length && hit / items.length >= 0.8, sim };
+      }
+      const sim = Q.similarity(q.answer, given);
+      return { ok: sim >= Q.PASS, sim };
+    }
+    if (q.type === "short") {
+      const alts = q.answer.split(/[\/|]/).map((x) => x.trim()).filter(Boolean);
+      if (alts.map(norm).includes(norm(given))) return { ok: true, sim: null };
+      // 긴 답(5글자 이상)만 유사도로 인정 (짧은 낱말은 정확히 맞혀야 함)
+      const sims = alts.filter((x) => norm2(x).length >= 5).map((x) => Q.similarity(x, given));
+      const sim = sims.length ? Math.max(...sims) : null;
+      return { ok: sim != null && sim >= Q.PASS, sim };
+    }
+    return { ok: String(given) === String(q.answer), sim: null };
+  };
+  Q.check = (q, given) => Q.grade(q, given).ok;
+  // 힌트: 초성 · 글자 수
+  const CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
+  Q.chosung = (t) => [...String(t)].map((c) => { const k = c.charCodeAt(0) - 0xac00; return k >= 0 && k < 11172 ? CHO[Math.floor(k / 588)] : c; }).join("");
+  Q.hints = function (q) {
+    if (q.type === "short") {
+      const a = q.answer.split(/[\/|]/)[0].trim();
+      const n = a.replace(/\s/g, "").length;
+      return [`글자 수: ${n}글자 &nbsp;${a.replace(/\S/g, "□")}`, `초성: <b>${esc(Q.chosung(a))}</b>`];
+    }
+    if (q.type === "recall") {
+      const a = q.answer.trim();
+      const first = a.split(/[\s,·&/]+/).filter(Boolean).slice(0, 3).join(" ");
+      return [`첫 부분 초성: <b>${esc(Q.chosung(first))}</b> …`, `전체 초성: <b>${esc(Q.chosung(a))}</b>`];
+    }
+    return [];
   };
   Q.answerText = (q) => (q.type === "mc" ? `${CIRCLED[Number(q.answer) - 1] || q.answer} ${q.choices[Number(q.answer) - 1] || ""}` : q.type === "recall" ? q.answer : q.answer.split(/[\/|]/)[0]);
   const MODE = { wrong: "내가 틀린 문제", all: "전체 문제", random: "랜덤 문제", note: "오답 노트", variant: "변형 문제" };
@@ -127,43 +183,48 @@
       let input = "";
       if (q.type === "mc") input = `<div class="quiz-choices">${q.choices.map((c, k) => `<button class="quiz-choice" data-v="${k + 1}"><b>${CIRCLED[k]}</b> ${esc(c)}</button>`).join("")}</div>`;
       else if (q.type === "ox") input = `<div class="quiz-ox"><button class="quiz-choice" data-v="O">O</button><button class="quiz-choice" data-v="X">X</button></div>`;
-      else if (q.type === "recall") input = `<div class="quiz-recall"><div class="muted small">답을 머릿속으로 떠올리거나 공책에 써 본 뒤 확인하세요.</div><button class="btn btn-main quiz-reveal">정답 확인</button></div>`;
+      else if (q.type === "recall") input = `<form class="quiz-write"><textarea placeholder="${isSpacing(q) ? "띄어쓰기에 맞게 문장을 써 보세요" : "생각나는 내용을 최대한 자세히 써 보세요"}" rows="4"></textarea>
+        <div class="muted small">${isSpacing(q) ? "띄어쓰기까지 똑같아야 정답이에요." : `모범 답안과 내용이 ${Q.PASS}% 이상 비슷하면 정답으로 처리돼요.`}</div><button class="btn btn-main">제출</button></form>`;
       else input = `<form class="quiz-short"><input placeholder="정답을 입력하세요" autocomplete="off"><button class="btn btn-main">확인</button></form>`;
       body.innerHTML = `<div class="quiz-count">${i + 1} / ${list.length} <span>· 원래 ${q.idx}번 · ${Q.typeLabel[q.type]}</span></div>
-        <div class="quiz-q">${esc(q.q)}</div>${input}<div class="quiz-result"></div>`;
-      body.querySelectorAll(".quiz-choice").forEach((b) => (b.onclick = () => answer(b.dataset.v, b)));
-      const rv = body.querySelector(".quiz-reveal");
-      if (rv) rv.onclick = () => {
-        body.querySelector(".quiz-recall").innerHTML = `<div class="quiz-model"><b>모범 답안</b><div>${esc(q.answer)}</div>${q.exp ? `<div class="muted small" style="margin-top:6px">${esc(q.exp)}</div>` : ""}</div>
-          <div class="muted small" style="margin:10px 0 6px">내가 떠올린 답과 비교해 보세요.</div>
-          <div class="quiz-ox"><button class="quiz-choice self" data-v="O">맞혔어요 ⭕</button><button class="quiz-choice self" data-v="X">다시 볼래요 ❌</button></div>`;
-        body.querySelectorAll(".quiz-choice.self").forEach((b) => (b.onclick = () => answer(b.dataset.v, b)));
+        <div class="quiz-q">${esc(q.q)}</div>${input}<div class="quiz-hintbox"></div><div class="quiz-sub">${Q.hints(q).length ? '<button class="quiz-hint">💡 힌트</button>' : ""}<button class="quiz-skip">🤔 모르겠어요 (넘어가기)</button></div><div class="quiz-result"></div>`;
+      let hl = 0;
+      const hb = body.querySelector(".quiz-hint");
+      if (hb) hb.onclick = () => {
+        const H = Q.hints(q);
+        body.querySelector(".quiz-hintbox").innerHTML = H.slice(0, hl + 1).map((h) => `<div class="quiz-hinttxt">💡 ${h}</div>`).join("");
+        hl++;
+        if (hl >= H.length) hb.remove(); else hb.textContent = "💡 힌트 더 보기";
       };
-      const f = body.querySelector(".quiz-short");
-      if (f) { f.onsubmit = (e) => { e.preventDefault(); answer(f.querySelector("input").value.trim(), null); }; setTimeout(() => f.querySelector("input").focus(), 50); }
+      body.querySelectorAll(".quiz-choice").forEach((b) => (b.onclick = () => answer(b.dataset.v, b)));
+      body.querySelector(".quiz-skip").onclick = () => answer(SKIP, null);
+      const f = body.querySelector(".quiz-short, .quiz-write");
+      if (f) {
+        const el = f.querySelector("input, textarea");
+        f.onsubmit = (e) => { e.preventDefault(); answer(el.value.trim(), null); };
+        if (el.tagName === "INPUT") setTimeout(() => el.focus(), 50);
+      }
     }
 
     function answer(v, btn) {
       if (answered || v === "") return;
       answered = true;
-      const q = list[i], ok = Q.check(q, v);
+      const q = list[i], g = Q.grade(q, v), ok = g.ok;
       if (ok) score++; else wrongs.push(q);
-      answers.push({ i: q.idx, ok, a: String(v).slice(0, 200) });
+      answers.push({ i: q.idx, ok, a: (g.skip ? "모르겠어요" : String(v)).slice(0, 200) });
       body.querySelectorAll(".quiz-choice").forEach((b) => {
         b.disabled = true;
-        if (q.type !== "recall" && b.dataset.v === String(q.answer)) b.classList.add("right");
-        if (q.type === "recall" && b.dataset.v === v) b.classList.add(ok ? "right" : "wrong");
+        if (b.dataset.v === String(q.answer)) b.classList.add("right");
       });
-      if (q.type === "recall") {
-        body.querySelector(".quiz-result").innerHTML = `<div class="quiz-verdict ${ok ? "ok" : "no"}">${ok ? "좋아요!" : "오답 노트에 담았어요."}</div>
-          <button class="btn btn-main quiz-next">${i + 1 < list.length ? "다음 문제 →" : "결과 보기"}</button>`;
-        body.querySelector(".quiz-next").onclick = () => { i++; i < list.length ? show() : end(); };
-        return;
-      }
       if (btn && !ok) btn.classList.add("wrong");
-      const inp = body.querySelector(".quiz-short input"); if (inp) inp.disabled = true;
-      body.querySelector(".quiz-result").innerHTML = `<div class="quiz-verdict ${ok ? "ok" : "no"}">${ok ? "정답이에요!" : "아쉬워요!"}</div>
-        ${ok ? "" : `<div class="quiz-ans">정답: <b>${esc(Q.answerText(q))}</b></div>`}
+      body.querySelectorAll(".quiz-short input, .quiz-write textarea, .quiz-short button, .quiz-write button").forEach((x) => (x.disabled = true));
+      body.querySelector(".quiz-sub").remove();
+      let verdict = ok ? "정답이에요!" : g.skip ? "괜찮아요! 오답 노트에 담아 두고 다시 풀어 봐요." : "아쉬워요!";
+      if (ok && g.sim != null) verdict = `정답으로 처리했어요! (모범 답안과 유사도 ${g.sim}%)`;
+      else if (!ok && g.sim != null) verdict = g.sim >= 50 ? `거의 맞았어요! 유사도 ${g.sim}% (${Q.PASS}% 이상이면 정답)` : `아쉬워요! 유사도 ${g.sim}%`;
+      const showAns = !ok || g.sim != null || q.type === "recall";
+      body.querySelector(".quiz-result").innerHTML = `<div class="quiz-verdict ${ok ? "ok" : "no"}">${verdict}</div>
+        ${showAns ? (q.type === "recall" ? `<div class="quiz-model"><b>모범 답안</b><div>${esc(q.answer)}</div></div>` : `<div class="quiz-ans">정답: <b>${esc(Q.answerText(q))}</b></div>`) : ""}
         ${q.exp ? `<div class="quiz-exp">${esc(q.exp)}</div>` : ""}
         <button class="btn btn-main quiz-next">${i + 1 < list.length ? "다음 문제 →" : "결과 보기"}</button>`;
       body.querySelector(".quiz-next").onclick = () => { i++; i < list.length ? show() : end(); };
