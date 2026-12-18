@@ -347,3 +347,6 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
 .ssok-who img { width: 48px !important; height: 48px !important; border-radius: 10px !important; flex: 0 0 auto; }
 .ssok-who b { display: block; font-size: 15px; color: var(--green-dark); }
 .ssok-who span { font-size: 12px; color: var(--muted); }
+.todo-row.is-done { opacity: .55; }
+.todo-row.is-done .t1 { color: #2f7a3c; }
+.hw-lines { margin-top: 12px; background: #fffaf0; border: 1px solid #f0e2bd; border-radius: 12px; padding: 12px 14px; line-height: 1.8; font-size: 15px; }

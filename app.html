@@ -649,18 +649,46 @@ function startConcept(id, mode) {
 }
 
 /* ---------- 이번 주 할 일 ---------- */
+let HW_TODO = [], HW_SELF = new Set();
+function openHomework(h) {
+  if (!h) return;
+  const ok = HW_SELF.has(h.id);
+  const lines = (h.content || "").split("\n").map((l) => l.trim()).filter(Boolean);
+  openViewer(`<div class="sum-view"><div class="muted small">${h.assigned_date ? `${SSH.fmtDate(h.assigned_date)}에 낸 숙제 · ` : ""}${SSH.fmtDate(h.lesson_date)} 수업까지</div>
+    <h3>📒 ${SSH.esc(h.title)}</h3>
+    ${lines.length ? `<div class="hw-lines">${lines.map((l) => `<div>• ${SSH.esc(l.replace(/^[-·•*]\s*/, ""))}</div>`).join("")}</div>` : ""}
+    <button class="btn ${ok ? "btn-sub" : "btn-main"}" id="hwSelfBtn" style="width:100%;margin-top:16px">${ok ? "✓ 다 했어요 (누르면 취소)" : "다 했어요! ✓"}</button>
+    <div class="muted small" style="margin-top:8px;text-align:center">실제 숙제 검사는 수업 시간에 사승훈T가 해요.</div></div>`);
+  document.getElementById("hwSelfBtn").onclick = async () => {
+    const r = ok ? await SSH.sb.from("homework_self").delete().eq("homework_id", h.id).eq("student_id", ME.id)
+      : await SSH.sb.from("homework_self").insert({ homework_id: h.id, student_id: ME.id });
+    if (r.error) { SSH.toast("저장하지 못했어요. 잠시 후 다시 시도해 주세요.", true); return; }
+    if (ok) HW_SELF.delete(h.id); else HW_SELF.add(h.id);
+    closeViewer(); SSH.toast(ok ? "취소했어요." : "숙제 완료! 수업 시간에 확인받아요 👍");
+    loadTodo().catch(() => {});
+  };
+}
 async function loadTodo() {
   const box = document.getElementById("todoCard");
   const since14 = SSH.addDays(SSH.today(), -14), since7 = new Date(Date.now() - 7 * 86400000).toISOString();
-  const [{ data: tests }, { data: att }, { data: reps }, sumRes] = await Promise.all([
+  const [{ data: tests }, { data: att }, { data: reps }, sumRes, hwRes, selfRes, chkRes] = await Promise.all([
     SSH.sb.from("tests").select("id, title, kind, class_id, test_date").gte("test_date", since14).order("test_date", { ascending: false }),
     SSH.sb.from("quiz_attempts").select("test_id").eq("student_id", ME.id),
     SSH.sb.from("reports").select("id, kind, lesson_date, created_at").eq("student_id", ME.id).gte("created_at", since7),
     ME.class_id ? SSH.sb.from("lesson_summaries").select("id, title, lesson_date, created_at").eq("class_id", ME.class_id).gte("created_at", since7) : Promise.resolve({ data: [] }),
+    ME.class_id ? SSH.sb.from("homeworks").select("*").eq("class_id", ME.class_id).gte("lesson_date", SSH.today()).order("lesson_date", { ascending: true }) : Promise.resolve({ data: [] }),
+    SSH.sb.from("homework_self").select("*").eq("student_id", ME.id),
+    SSH.sb.from("homework_checks").select("homework_id").eq("student_id", ME.id),
   ]);
+  HW_TODO = (hwRes.data || []).filter((h) => !(chkRes.data || []).some((c) => c.homework_id === h.id));
+  HW_SELF = new Set((selfRes.data || []).map((x) => x.homework_id));
   const done = new Set((att || []).map((a) => a.test_id));
   const todo = (tests || []).filter((t) => ["lesson", "final", "clinic", "quiz"].includes(t.kind) && t.class_id && t.class_id === ME.class_id && !done.has(t.id));
   const rows = [];
+  const dn = (d) => ["일", "월", "화", "수", "목", "금", "토"][new Date(d + "T12:00:00").getDay()];
+  HW_TODO.forEach((h) => { const ok = HW_SELF.has(h.id);
+    rows.push(`<div class="todo-row ${ok ? "is-done" : ""}" data-go="hw" data-h="${h.id}"><div class="todo-ic" style="background:#f8f0dd">📒</div>
+    <div><div class="t1">${ok ? "✓ " : ""}숙제 · ${SSH.esc(h.title)}</div><div class="muted small">${Number(h.lesson_date.slice(5, 7))}/${Number(h.lesson_date.slice(8))}(${dn(h.lesson_date)}) 수업까지${ok ? " · 다 했어요!" : ""}</div></div><span class="go">${ok ? "확인" : "보기 →"}</span></div>`); });
   todo.forEach((t) => rows.push(`<div class="todo-row" data-go="quiz" data-q="${t.id}"><div class="todo-ic" style="background:var(--red-soft)">✏️</div>
     <div><div class="t1">복습 QUIZ 풀기</div><div class="muted small">${SSH.fmtDate(t.test_date)} · ${SSH.esc(t.title)}</div></div><span class="go">풀기 →</span></div>`));
   (reps || []).forEach((r) => rows.push(`<div class="todo-row" data-go="report" data-r="${r.id}"><div class="todo-ic" style="background:var(--blue-soft)">📋</div>
@@ -668,14 +696,16 @@ async function loadTodo() {
   (sumRes.data || []).forEach((s) => rows.push(`<div class="todo-row" data-go="summary" data-s="${s.id}"><div class="todo-ic" style="background:var(--green-soft)">📝</div>
     <div><div class="t1">수업 내용 정리를 확인해요</div><div class="muted small">${SSH.fmtDate(s.lesson_date)} · ${SSH.esc(s.title)}</div></div><span class="go">보기 →</span></div>`));
   box.hidden = false;
-  box.innerHTML = `<h3>📌 이번 주 할 일</h3>` + (rows.length ? rows.join("")
-    : `<div class="todo-done">이번 주 할 일을 모두 끝냈어요! 👏</div><div class="todo-row" data-go="concept"><div class="todo-ic" style="background:#f6efe2">✅</div><div><div class="t1">여유가 있다면 국어 개념 CHECK QUIZ</div><div class="muted small">랜덤 20문제로 개념을 점검해 봐요</div></div><span class="go">가기 →</span></div>`);
+  const left = rows.length - [...HW_TODO].filter((h) => HW_SELF.has(h.id)).length;
+  box.innerHTML = `<h3>📌 이번 주 할 일 ${left ? `<span class="badge badge-red" style="vertical-align:middle">${left}</span>` : ""}</h3>` + (left ? rows.join("")
+    : `${rows.join("")}<div class="todo-done">이번 주 할 일을 모두 끝냈어요! 👏</div><div class="todo-row" data-go="concept"><div class="todo-ic" style="background:#f6efe2">✅</div><div><div class="t1">여유가 있다면 국어 개념 CHECK QUIZ</div><div class="muted small">랜덤 20문제로 개념을 점검해 봐요</div></div><span class="go">가기 →</span></div>`);
   box.querySelectorAll("[data-go]").forEach((el) => el.addEventListener("click", async () => {
     const g = el.dataset.go;
     if (g === "quiz") { showPage("quiz"); await loadQuiz(); if (TESTS.some((t) => t.id === el.dataset.q)) startQuiz(el.dataset.q, (WRONGS[el.dataset.q] || []).length ? "wrong" : "all"); }
     if (g === "report") { const c = document.querySelector(`#reportGrid [data-id="${el.dataset.r}"]`); if (c) c.click(); }
     if (g === "summary") { showPage("summary"); openSummaryById(el.dataset.s); }
     if (g === "concept") showPage("concept");
+    if (g === "hw") openHomework(HW_TODO.find((h) => h.id === el.dataset.h));
   }));
 }
 

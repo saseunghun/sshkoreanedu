@@ -33,6 +33,7 @@
       <button data-page="write">✍️ 분석지 작성</button>
       <button data-page="reports">📋 분석지 기록</button>
       <button data-page="summary">📝 수업 내용 정리</button>
+      <button data-page="homework">📒 숙제 관리</button>
       <button data-page="quiz">✏️ QUIZ 관리 (복습·개념)</button>
       <button data-page="qstat">📊 QUIZ 현황 · 성적표</button>
       <button data-page="grape">🍇 포도알 · 상품</button>
@@ -228,6 +229,7 @@
             <div><label>수업일</label><input id="smDate" type="date" required></div>
             <div class="full"><label>제목</label><input id="smTitle" required placeholder="예) 중세 국어의 표기 · 이어 적기와 끊어 적기"></div>
             <div class="full"><label>이 수업 복습 QUIZ <span class="muted">(학생 화면에 '이 수업 복습 QUIZ 풀기' 버튼이 생겨요)</span></label><select id="smTest"></select></div>
+            <div class="full"><label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:700"><input type="checkbox" id="smPublic" style="width:auto;margin:0"> 홍보 페이지에 공개 <span class="muted" style="font-weight:500">(체크하면 비재원생도 '수업 맛보기'에서 이 정리를 볼 수 있어요)</span></label></div>
           </div>
           <label>정리 내용</label>
           <textarea id="smBody" style="min-height:220px;font-size:14.5px" placeholder="# 이어 적기 (연철)
@@ -248,6 +250,33 @@
         </form>
       </div>
       <div class="card section-gap"><div class="tbl-wrap"><table class="tbl" id="smTable"></table></div></div>
+    </section>
+
+    <!-- 숙제 관리 -->
+    <section data-section="homework" hidden>
+      <h1 class="page-title">숙제 관리</h1>
+      <p class="page-desc">반별로 숙제를 입력하면 학생 화면 '이번 주 할 일'에 검사일까지 보입니다. 학생은 '다 했어요'를 눌러 표시할 수 있고, 실제 검사 결과(완료·일부·미완료)는 지금처럼 분석지 작성에서 체크하면 같은 숙제에 연결돼요.</p>
+      <div class="card">
+        <form id="hwForm">
+          <input type="hidden" id="hwId">
+          <div class="inline-form">
+            <div><label>반</label><select id="hwClass" required></select></div>
+            <div><label>숙제 낸 날</label><input id="hwAssigned" type="date"></div>
+            <div><label>숙제 검사일 <span class="muted">(다음 수업)</span></label><input id="hwDue" type="date" required></div>
+            <div class="full"><label>제목</label><input id="hwTitle" required placeholder="예) 문법 개념 복습 + 문제집 풀기"></div>
+          </div>
+          <label>숙제 내용</label>
+          <textarea id="hwContent" style="min-height:130px" placeholder="- 꼭풀 문제집 24~31쪽
+- 오늘 필기본 다시 읽고 복습 QUIZ 풀기
+- 틀린 문제 오답 노트 정리"></textarea>
+          <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn btn-main" id="hwSave">숙제 올리기</button><button type="button" class="btn btn-ghost" id="hwReset">새로 쓰기</button>
+            <span class="muted small" style="align-self:center">같은 반 · 같은 검사일 숙제는 하나로 묶여요. 여러 개면 내용에 줄을 나눠 적어 주세요.</span></div>
+        </form>
+      </div>
+      <div class="card section-gap">
+        <div class="filter-row" id="hwFilter" style="margin-bottom:10px"></div>
+        <div class="tbl-wrap"><table class="tbl" id="hwTable"></table></div>
+      </div>
     </section>
 
     <!-- QUIZ 현황 · 성적표 -->

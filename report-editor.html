@@ -341,7 +341,9 @@ async function uploadStudent(id) {
   // 숙제 체크
   if (KIND === "lesson") {
     const [, m, day] = date.split("-").map(Number);
-    const hw = await SSH.sb.from("homeworks").upsert({ class_id: classId, lesson_date: date, title: `${m}월 ${day}일 숙제` }, { onConflict: "class_id,lesson_date" }).select("id").single();
+    // 선생님이 '숙제 관리'에서 미리 낸 숙제가 있으면 그대로 쓰고, 없으면 새로 만듦
+    await SSH.sb.from("homeworks").upsert({ class_id: classId, lesson_date: date, title: `${m}월 ${day}일 숙제` }, { onConflict: "class_id,lesson_date", ignoreDuplicates: true });
+    const hw = await SSH.sb.from("homeworks").select("id").eq("class_id", classId).eq("lesson_date", date).single();
     if (!hw.error && hw.data) {
       const hwId = hw.data.id, ref = "hw:" + hwId;
       if (d.homework) await SSH.sb.from("homework_checks").upsert({ homework_id: hwId, student_id: id, status: d.homework }, { onConflict: "homework_id,student_id" });

@@ -73,6 +73,7 @@
   <div class="pub-tabs" id="pubTabs">
     <button data-tab="shorts" class="active">🎬 숏츠 강의</button>
     <button data-tab="curriculum">🗓️ 커리큘럼</button>
+    <button data-tab="notes">📝 수업 맛보기</button>
     <button data-tab="quiz">✏️ 체험 QUIZ</button>
     <button data-tab="contact">☎️ 상담 문의</button>
   </div>
@@ -86,6 +87,11 @@
   </section>
 
   <section data-tab="curriculum" hidden><div id="curBox"></div></section>
+
+  <section data-tab="notes" hidden>
+    <p class="muted" style="margin-top:0">사승훈T 국어 수업에서 배운 핵심을 카드뉴스로 정리했어요. 재원생은 매 수업 이런 정리를 받아요.</p>
+    <div class="sum-grid" id="notesGrid"></div>
+  </section>
 
   <section data-tab="quiz" hidden>
     <p class="muted" style="margin-top:0">사승훈T 국어 재원생이 실제로 푸는 복습 QUIZ를 체험해 보세요.</p>
@@ -119,10 +125,38 @@ function closeViewer() { $("viewer").classList.remove("open"); $("viewerBody").i
 function openTab(t) {
   document.querySelectorAll("#pubTabs button").forEach((b) => b.classList.toggle("active", b.dataset.tab === t));
   document.querySelectorAll("section[data-tab]").forEach((s) => (s.hidden = s.dataset.tab !== t));
-  if (!loaded[t]) { loaded[t] = true; ({ shorts: loadShorts, curriculum: loadCur, quiz: loadQuiz }[t] || (() => {}))(); }
+  if (!loaded[t]) { loaded[t] = true; ({ shorts: loadShorts, curriculum: loadCur, notes: loadNotes, quiz: loadQuiz }[t] || (() => {}))(); }
   if (t === "contact") $("pubTabs").scrollIntoView({ behavior: "smooth" });
 }
 $("pubTabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) openTab(b.dataset.tab); });
+
+let NOTES = [], NOTE_URLS = {};
+async function loadNotes() {
+  const { data } = await SSH.sb.from("lesson_summaries").select("id, title, lesson_date, body, images").eq("is_public", true).order("lesson_date", { ascending: false });
+  NOTES = data || [];
+  NOTE_URLS = await SSH.signedUrls(NOTES.flatMap((n) => n.images || []), "materials");
+  if (!NOTES.length) { $("notesGrid").innerHTML = '<div class="card empty" style="grid-column:1/-1">곧 수업 정리가 올라올 예정이에요.</div>'; return; }
+  $("notesGrid").innerHTML = NOTES.map((n) => { const u = NOTE_URLS[(n.images || [])[0]];
+    return `<div class="card sum-card" data-note="${n.id}"><div class="sum-thumb" style="${u ? `background-image:url('${SSH.esc(u)}')` : ""}">${u ? "" : SSH.esc(n.title)}</div>
+      <div class="sum-body"><div class="muted small">${SSH.fmtDate(n.lesson_date)}${(n.images || []).length ? ` · 카드 ${n.images.length}장` : ""}</div><div class="t">${SSH.esc(n.title)}</div></div></div>`; }).join("");
+  $("notesGrid").querySelectorAll("[data-note]").forEach((el) => el.addEventListener("click", () => openNote(NOTES.find((x) => x.id === el.dataset.note))));
+}
+function openNote(n) {
+  const imgs = (n.images || []).map((p) => NOTE_URLS[p]).filter(Boolean);
+  const body = (n.body || "").replace(/\r/g, "").split("\n").map((l) => {
+    const t = SSH.esc(l.trim()).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+    if (!t) return '<div style="height:8px"></div>';
+    return /^#+\s*/.test(l.trim()) ? `<b class="h">${t.replace(/^#+\s*/, "")}</b>` : `<div>${t.replace(/^[-·•*]\s*/, "• ")}</div>`;
+  }).join("");
+  $("viewerBody").innerHTML = `<div class="sum-view"><div class="muted small">${SSH.fmtDate(n.lesson_date)}</div><h3>${SSH.esc(n.title)}</h3>
+    ${imgs.length ? `<div class="sum-slides" id="noteSlides">${imgs.map((u) => `<img src="${SSH.esc(u)}" alt="">`).join("")}</div>
+      ${imgs.length > 1 ? `<div class="sum-dots" id="noteDots">${imgs.map((_, k) => `<i class="${k ? "" : "on"}"></i>`).join("")}</div><div class="muted small" style="text-align:center">옆으로 넘겨 보세요 →</div>` : ""}` : ""}
+    ${n.body ? `<div class="sum-text">${body}</div>` : ""}
+    <button class="btn btn-main" style="width:100%;margin-top:16px" onclick="closeViewer();openTab('contact')">이런 수업이 궁금하다면? 상담 문의 →</button></div>`;
+  $("viewer").classList.add("open");
+  const sl = $("noteSlides"), dots = $("noteDots");
+  if (sl && dots) sl.addEventListener("scroll", () => { const k = Math.round(sl.scrollLeft / sl.clientWidth); dots.querySelectorAll("i").forEach((d, j) => d.classList.toggle("on", j === k)); });
+}
 
 async function loadShorts() {
   const { data } = await SSH.sb.from("shorts").select("*").eq("is_public", true).order("created_at", { ascending: false });

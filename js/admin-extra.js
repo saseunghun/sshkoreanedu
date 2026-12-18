@@ -23,7 +23,7 @@
     smTestOptions();
     const tname = (id) => SM_TESTS.find((t) => t.id === id)?.title || "";
     $("smTable").innerHTML = "<tr><th>수업일</th><th>반</th><th>제목</th><th>카드</th><th>복습 QUIZ</th><th></th></tr>" +
-      (SM_LIST.length ? SM_LIST.map((r) => `<tr><td>${SSH.fmtDate(r.lesson_date)}</td><td>${esc(className(r.class_id))}</td><td><b>${esc(r.title)}</b></td>
+      (SM_LIST.length ? SM_LIST.map((r) => `<tr><td>${SSH.fmtDate(r.lesson_date)}</td><td>${esc(className(r.class_id))}</td><td><b>${esc(r.title)}</b>${r.is_public ? ' <span class="badge badge-blue">홍보 공개</span>' : ""}</td>
         <td>${(r.images || []).length}장</td><td class="small">${esc(tname(r.test_id)) || '<span class="muted">-</span>'}</td>
         <td><div class="row-actions"><button class="btn btn-sub btn-sm" data-smedit="${r.id}">수정</button><button class="btn btn-danger btn-sm" data-smdel="${r.id}">삭제</button></div></td></tr>`).join("")
         : '<tr><td colspan="6" class="muted">아직 올린 수업 정리가 없습니다.</td></tr>');
@@ -43,12 +43,12 @@
     $("smInfo").textContent = SM_ITEMS.length ? `카드 ${SM_ITEMS.length}장 · 저장을 눌러야 학생에게 올라가요` : "";
   }
   function smReset() {
-    $("smId").value = ""; $("smTitle").value = ""; $("smBody").value = ""; SM_ITEMS = []; SM_REMOVED = [];
+    $("smId").value = ""; $("smTitle").value = ""; $("smBody").value = ""; $("smPublic").checked = false; SM_ITEMS = []; SM_REMOVED = [];
     $("smSave").textContent = "저장"; smThumbs(); smTestOptions("");
   }
 
   async function smEdit(r) {
-    $("smId").value = r.id; $("smClass").value = r.class_id; $("smDate").value = r.lesson_date; $("smTitle").value = r.title; $("smBody").value = r.body || "";
+    $("smId").value = r.id; $("smClass").value = r.class_id; $("smDate").value = r.lesson_date; $("smTitle").value = r.title; $("smBody").value = r.body || ""; $("smPublic").checked = !!r.is_public;
     smTestOptions(r.test_id || "");
     const urls = await SSH.signedUrls(r.images || [], "materials");
     SM_ITEMS = (r.images || []).map((p) => ({ path: p, url: urls[p] || "" })); SM_REMOVED = [];
@@ -99,7 +99,7 @@
           if (error) throw new Error("이미지를 올리지 못했습니다: " + error.message);
           it.path = path; paths.push(path);
         }
-        const row = { class_id: cls, lesson_date: date, title, body: $("smBody").value, images: paths, test_id: $("smTest").value || null, updated_at: new Date().toISOString() };
+        const row = { class_id: cls, lesson_date: date, title, body: $("smBody").value, images: paths, is_public: $("smPublic").checked, test_id: $("smTest").value || null, updated_at: new Date().toISOString() };
         const id = $("smId").value;
         const res = id ? await SSH.sb.from("lesson_summaries").update(row).eq("id", id).select().single()
           : await SSH.sb.from("lesson_summaries").insert(row).select().single();
@@ -357,6 +357,81 @@
     }
   }
 
-  window.EXTRA_LOADERS = { summary: smLoad, qstat: qsInit };
-  bind();
+
+  /* =================== 숙제 관리 =================== */
+  let HW = [], HW_FILTER = "all";
+  const dayName = (d) => ["일", "월", "화", "수", "목", "금", "토"][new Date(d + "T12:00:00").getDay()];
+  async function hwLoad() {
+    if (!$("hwClass").options.length) {
+      $("hwClass").innerHTML = CLASSES.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join("");
+      hwReset();
+    }
+    $("hwFilter").innerHTML = [["all", "전체"], ...CLASSES.map((c) => [c.id, c.name])].map(([id, n]) => `<button class="chip ${HW_FILTER === id ? "active" : ""}" data-hf="${id}">${esc(n)}</button>`).join("");
+    const [{ data: hws }, { data: self }, { data: chk }] = await Promise.all([
+      SSH.sb.from("homeworks").select("*").order("lesson_date", { ascending: false }).limit(300),
+      SSH.sb.from("homework_self").select("*"),
+      SSH.sb.from("homework_checks").select("*"),
+    ]);
+    HW = hws || [];
+    const today = SSH.today();
+    const list = HW.filter((h) => HW_FILTER === "all" || h.class_id === HW_FILTER);
+    $("hwTable").innerHTML = "<tr><th>검사일</th><th>반</th><th>숙제</th><th>학생 '다 했어요'</th><th>선생님 검사</th><th></th></tr>" +
+      (list.length ? list.map((h) => {
+        const n = STUDENTS.filter((x) => x.class_id === h.class_id && x.active).length;
+        const sdl = (self || []).filter((x) => x.homework_id === h.id), sd = sdl.length;
+        const sdNames = sdl.map((x) => STUDENTS.find((st) => st.id === x.student_id)?.name).filter(Boolean).join(", ");
+        const c = (chk || []).filter((x) => x.homework_id === h.id);
+        const cnt = (k) => c.filter((x) => x.status === k).length;
+        const upcoming = h.lesson_date >= today;
+        return `<tr><td><b>${shortDate(h.lesson_date)}(${dayName(h.lesson_date)})</b>${upcoming ? ' <span class="badge badge-gold">진행 중</span>' : ""}</td><td>${esc(className(h.class_id))}</td>
+          <td><b>${esc(h.title)}</b>${h.content ? `<div class="muted small" style="white-space:pre-wrap;max-width:360px">${esc(h.content)}</div>` : ""}</td>
+          <td>${sd} / ${n}명${sdNames ? `<div class="muted small">${esc(sdNames)}</div>` : ""}</td>
+          <td class="small">${c.length ? `완료 ${cnt("done")} · 일부 ${cnt("partial")} · 미완료 ${cnt("missing")}` : '<span class="muted">검사 전</span>'}</td>
+          <td><div class="row-actions"><button class="btn btn-sub btn-sm" data-hwedit="${h.id}">수정</button><button class="btn btn-danger btn-sm" data-hwdel="${h.id}">삭제</button></div></td></tr>`;
+      }).join("") : '<tr><td colspan="6" class="muted">아직 입력한 숙제가 없습니다.</td></tr>');
+  }
+  function hwReset() {
+    $("hwId").value = ""; $("hwTitle").value = ""; $("hwContent").value = "";
+    $("hwAssigned").value = SSH.today(); $("hwDue").value = SSH.addDays(SSH.today(), 7);
+    $("hwSave").textContent = "숙제 올리기";
+  }
+  function bindHw() {
+    $("hwReset").addEventListener("click", hwReset);
+    $("hwAssigned").addEventListener("change", () => { if (!$("hwId").value && $("hwAssigned").value) $("hwDue").value = SSH.addDays($("hwAssigned").value, 7); });
+    $("hwFilter").addEventListener("click", (e) => { const c = e.target.closest("[data-hf]"); if (c) { HW_FILTER = c.dataset.hf; hwLoad(); } });
+    $("hwForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const row = { class_id: $("hwClass").value, assigned_date: $("hwAssigned").value || null, lesson_date: $("hwDue").value, title: $("hwTitle").value.trim(), content: $("hwContent").value.trim() };
+      if (!row.class_id || !row.lesson_date || !row.title) { SSH.toast("반, 검사일, 제목을 입력해 주세요.", true); return; }
+      const id = $("hwId").value;
+      const same = HW.find((h) => h.class_id === row.class_id && h.lesson_date === row.lesson_date && h.id !== id);
+      if (same && !confirm(`${className(row.class_id)} ${shortDate(row.lesson_date)} 검사 숙제('${same.title}')가 이미 있어요. 새 내용으로 바꿀까요?`)) return;
+      $("hwSave").disabled = true;
+      let res;
+      if (id && !same) res = await SSH.sb.from("homeworks").update(row).eq("id", id);
+      else {
+        res = await SSH.sb.from("homeworks").upsert(row, { onConflict: "class_id,lesson_date" });
+        if (!res.error && id && same) await SSH.sb.from("homeworks").delete().eq("id", id);
+      }
+      $("hwSave").disabled = false;
+      if (res.error) { SSH.toast("저장하지 못했습니다: " + res.error.message, true); return; }
+      SSH.toast(`${className(row.class_id)} 숙제를 올렸습니다. (검사일 ${shortDate(row.lesson_date)})`);
+      hwReset(); hwLoad();
+    });
+    $("hwTable").addEventListener("click", async (e) => {
+      const ed = e.target.closest("[data-hwedit]"), del = e.target.closest("[data-hwdel]");
+      if (ed) {
+        const h = HW.find((x) => x.id === ed.dataset.hwedit);
+        $("hwId").value = h.id; $("hwClass").value = h.class_id; $("hwAssigned").value = h.assigned_date || ""; $("hwDue").value = h.lesson_date;
+        $("hwTitle").value = h.title; $("hwContent").value = h.content || ""; $("hwSave").textContent = "수정 내용 저장";
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+      if (del && confirm("이 숙제를 삭제할까요? 학생들의 숙제 검사 기록(완료·미완료)도 함께 지워집니다.")) {
+        await SSH.sb.from("homeworks").delete().eq("id", del.dataset.hwdel); hwLoad();
+      }
+    });
+  }
+
+  window.EXTRA_LOADERS = { summary: smLoad, qstat: qsInit, homework: hwLoad };
+  bind(); bindHw();
 })();
