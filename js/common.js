@@ -60,6 +60,20 @@
     const t = new Date(y, m - 1, d + n, 12);
     return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
   };
+  // 한국 시간 날짜 (YYYY-MM-DD)
+  SSH.kstDate = (ts) => new Date(new Date(ts).getTime() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+  // 기한 표시: D-3 · 오늘까지 · 기한 지남
+  SSH.dday = function (due) {
+    if (!due) return null;
+    const t = SSH.today(), ms = (d) => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10));
+    const n = Math.round((ms(due) - ms(t)) / 864e5);
+    if (n < 0) return { n, label: "기한 지남", cls: "dd-over" };
+    if (n === 0) return { n, label: "오늘까지", cls: "dd-today" };
+    return { n, label: `D-${n}`, cls: n <= 2 ? "dd-soon" : "dd-ok" };
+  };
+  SSH.ddBadge = (due) => { const d = SSH.dday(due); return d ? `<span class="dd ${d.cls}">${d.label}</span>` : ""; };
+  // 기한이 지난 뒤에 푼 것인지
+  SSH.isLate = (ts, due) => !!(due && ts && SSH.kstDate(ts) > due);
   SSH.copyText = async function (text) {
     try { await navigator.clipboard.writeText(text); return true; } catch (e) {
       const ta = document.createElement("textarea"); ta.value = text; ta.style.cssText = "position:fixed;left:-9999px";

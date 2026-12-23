@@ -130,7 +130,16 @@
       const h = e.target.closest("[data-qsh]"); if (h) qsItems(h.dataset.qsh);
       const c = e.target.closest("[data-qscopy]"); if (c) qsCopyMissing(c.dataset.qscopy);
     });
-    $("qsItemCard").addEventListener("click", (e) => { const c = e.target.closest("[data-qscopy]"); if (c) qsCopyMissing(c.dataset.qscopy); });
+    $("qsItemCard").addEventListener("click", (e) => {
+      const c = e.target.closest("[data-qscopy]"); if (c) qsCopyMissing(c.dataset.qscopy);
+      const nb = e.target.closest("[data-qsnotice]");
+      if (nb) {
+        const t = QS.tests.find((x) => x.id === nb.dataset.qsnotice);
+        window.openNoticeDraft({ students: missingOf(t.id).map((s) => s.id), title: `복습 QUIZ를 풀어 주세요! (${shortDate(t.test_date)})`,
+          body: `'${t.title}' 복습 QUIZ를 아직 풀지 않았어요.${t.due_date ? ` 기한은 ${shortDate(t.due_date)}까지예요.` : ""} 틀린 문제부터 차근차근 풀어 봐요! 💪`,
+          link: `quiz:${t.id}`, end: t.due_date && t.due_date >= SSH.today() ? t.due_date : SSH.addDays(SSH.today(), 7) });
+      }
+    });
     $("qsStuTable").addEventListener("click", (e) => {
       const p = e.target.closest("[data-qsprev]"); if (p) qsPreview(p.dataset.qsprev);
     });
@@ -182,14 +191,15 @@
     const T = QS.tests;
     if (!QS.students.length) { $("qsTable").innerHTML = '<tr><td class="muted">이 반에 학생이 없습니다.</td></tr>'; return; }
     if (!T.length) { $("qsTable").innerHTML = '<tr><td class="muted">이 기간에 이 반의 복습 QUIZ가 없습니다. 기간을 넓혀 보세요.</td></tr>'; return; }
-    const head = `<tr><th>학생</th>${T.map((t) => `<th><div class="qs-head" data-qsh="${t.id}" title="문항별 통계 보기">${shortDate(t.test_date)}<br>${esc(t.title)}</div></th>`).join("")}<th>응시율</th></tr>`;
+    const head = `<tr><th>학생</th>${T.map((t) => `<th><div class="qs-head" data-qsh="${t.id}" title="문항별 통계 보기">${shortDate(t.test_date)}<br>${esc(t.title)}</div>${t.due_date ? `<div style="margin-top:3px">${SSH.ddBadge(t.due_date)}</div>` : ""}</th>`).join("")}<th>응시율</th></tr>`;
     const rows = QS.students.map((s) => {
       let done = 0;
       const cells = T.map((t) => {
         const r = SSHS.result(attOf(s.id, t.id));
         if (!r) return '<td><span class="qs-cell none">미응시</span></td>';
         done++;
-        return `<td><span class="qs-cell ${pctClass(r.best)}">✓ ${r.best}%</span><span class="muted small"> (${r.count})</span></td>`;
+        const late = SSH.isLate(r.first.created_at, t.due_date);
+        return `<td><span class="qs-cell ${pctClass(r.best)}">${late ? "⏰" : "✓"} ${r.best}%</span><span class="muted small"> (${r.count})</span>${late ? '<div class="late" style="font-size:11px">늦게 완료</div>' : ""}</td>`;
       }).join("");
       const rate = Math.round((done / T.length) * 100);
       return `<tr><td><b>${esc(s.name)}</b></td>${cells}<td><b class="qs-cell ${pctClass(rate)}">${rate}%</b></td></tr>`;
@@ -227,7 +237,7 @@
           <div style="text-align:right"><b style="color:${r.rate >= 50 ? "var(--red)" : "inherit"}">${r.rate}%</b><div class="muted small">${r.wrong}/${r.n}명</div></div></div>`;
       }).join("") : '<div class="muted" style="margin-top:10px">아직 문항별 기록이 없습니다. (이번 업데이트 이후에 푼 QUIZ부터 문항별로 기록돼요)</div>'}
       <div style="margin-top:16px"><b>미응시 학생 ${miss.length}명</b>${miss.length ? `<textarea class="qs-copy" readonly style="margin-top:8px">${esc(missingText(t))}</textarea>
-        <button class="btn btn-main btn-sm" data-qscopy="${t.id}" style="margin-top:6px">안내 문구 복사</button>` : ' <span class="todo-done small">모두 풀었어요!</span>'}</div>`;
+        <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><button class="btn btn-main btn-sm" data-qscopy="${t.id}">안내 문구 복사</button><button class="btn btn-sub btn-sm" data-qsnotice="${t.id}">📢 미응시 학생에게 개별 공지</button></div>` : ' <span class="todo-done small">모두 풀었어요!</span>'}</div>`;
     $("qsItemCard").scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
@@ -375,7 +385,7 @@
     HW = hws || [];
     const today = SSH.today();
     const list = HW.filter((h) => HW_FILTER === "all" || h.class_id === HW_FILTER);
-    $("hwTable").innerHTML = "<tr><th>검사일</th><th>반</th><th>숙제</th><th>학생 '다 했어요'</th><th>선생님 검사</th><th></th></tr>" +
+    $("hwTable").innerHTML = "<tr><th>기한(검사일)</th><th>반</th><th>숙제</th><th>학생 '다 했어요'</th><th>선생님 검사</th><th></th></tr>" +
       (list.length ? list.map((h) => {
         const n = STUDENTS.filter((x) => x.class_id === h.class_id && x.active).length;
         const sdl = (self || []).filter((x) => x.homework_id === h.id), sd = sdl.length;
@@ -432,6 +442,158 @@
     });
   }
 
-  window.EXTRA_LOADERS = { summary: smLoad, qstat: qsInit, homework: hwLoad };
-  bind(); bindHw();
+
+  /* =================== 공지 관리 =================== */
+  let NT = [], NT_SCOPE = "all", NT_TPL = [], NT_SEL = new Set();
+  const SCOPE_L = { all: "전체 공지", class: "반별 공지", student: "개별 공지" };
+  const PAGE_LINKS = [["page:quiz", "복습 QUIZ 메뉴"], ["page:concept", "국어 개념 CHECK QUIZ"], ["page:summary", "수업 내용 간단 정리"], ["page:reports", "TEST 결과 & 피드백"], ["page:materials", "수업 자료 · 영상"], ["page:grape", "포도알"], ["page:curriculum", "수업 커리큘럼 일정"]];
+  async function ntLoad() {
+    if (!$("ntClass").options.length) {
+      $("ntClass").innerHTML = CLASSES.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join("");
+      ntReset(true);
+    }
+    const [{ data: n }, { data: tg }, { data: rd }, { data: tp }, { data: tests }] = await Promise.all([
+      SSH.sb.from("notices").select("*").order("created_at", { ascending: false }).limit(200),
+      SSH.sb.from("notice_targets").select("*"),
+      SSH.sb.from("notice_reads").select("*"),
+      SSH.sb.from("notice_templates").select("*").order("created_at", { ascending: true }),
+      SSH.sb.from("tests").select("id, title, test_date, kind, class_id").order("test_date", { ascending: false }).limit(60),
+    ]);
+    NT = (n || []).map((x) => ({ ...x, targets: (tg || []).filter((t) => t.notice_id === x.id).map((t) => t.student_id), reads: (rd || []).filter((r) => r.notice_id === x.id) }));
+    NT_TPL = tp || [];
+    const keep = $("ntLink").value;
+    $("ntLink").innerHTML = '<option value="">없음</option>' + PAGE_LINKS.map(([v, l]) => `<option value="${v}">메뉴: ${esc(l)}</option>`).join("") +
+      (tests || []).filter((t) => t.kind !== "concept").map((t) => `<option value="quiz:${t.id}">QUIZ: ${shortDate(t.test_date)} ${esc(t.title)}</option>`).join("");
+    $("ntLink").value = keep;
+    ntTpl(); ntTable();
+  }
+  // 이 공지를 볼 학생들
+  const audience = (n) => STUDENTS.filter((s) => s.active && (n.scope === "all" || (n.scope === "class" && s.class_id === n.class_id) || (n.scope === "student" && n.targets.includes(s.id))));
+  function ntTable() {
+    const today = SSH.today();
+    $("ntTable").innerHTML = "<tr><th>받는 사람</th><th>제목</th><th>게시 기간</th><th>읽음</th><th>확인했어요</th><th></th></tr>" +
+      (NT.length ? NT.map((n) => {
+        const aud = audience(n), ids = new Set(aud.map((s) => s.id));
+        const seen = n.reads.filter((r) => ids.has(r.student_id)).length, ack = n.reads.filter((r) => ids.has(r.student_id) && r.acked_at).length;
+        const who = n.scope === "all" ? "전체" : n.scope === "class" ? esc(className(n.class_id)) : esc(n.targets.map((id) => STUDENTS.find((s) => s.id === id)?.name).filter(Boolean).join(", "));
+        const live = n.start_date <= today && (!n.end_date || n.end_date >= today);
+        return `<tr><td><span class="nt-scope ${n.scope}">${SCOPE_L[n.scope]}</span><div class="small" style="max-width:200px;margin-top:3px">${who}</div></td>
+          <td>${n.pinned ? '<span class="nt-pin">📌</span> ' : ""}<b>${esc(n.title)}</b>${n.body ? `<div class="muted small" style="max-width:320px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(n.body)}</div>` : ""}</td>
+          <td class="small">${shortDate(n.start_date)} ~ ${n.end_date ? shortDate(n.end_date) : "계속"}${live ? "" : ' <span class="badge">게시 안 됨</span>'}</td>
+          <td><button class="btn btn-ghost btn-sm" data-ntread="${n.id}">${seen} / ${aud.length}명</button></td>
+          <td>${n.scope === "student" ? `${ack} / ${aud.length}명` : '<span class="muted small">-</span>'}</td>
+          <td><div class="row-actions"><button class="btn btn-sub btn-sm" data-ntedit="${n.id}">수정</button><button class="btn btn-danger btn-sm" data-ntdel="${n.id}">삭제</button></div></td></tr>`;
+      }).join("") : '<tr><td colspan="6" class="muted">아직 올린 공지가 없습니다.</td></tr>');
+  }
+  function ntTpl() {
+    $("ntTpl").innerHTML = NT_TPL.length ? NT_TPL.map((t) => `<button type="button" class="chip" data-tpl="${t.id}" title="${esc(t.text)}">${esc(t.text.slice(0, 18))}${t.text.length > 18 ? "…" : ""}<i data-tpldel="${t.id}">✕</i></button>`).join("")
+      : '<span class="muted small">저장한 문구가 없어요. 내용을 쓰고 \'+ 지금 내용 저장\'을 누르면 다음부터 눌러서 넣을 수 있어요.</span>';
+  }
+  function ntStudents() {
+    $("ntStu").innerHTML = CLASSES.map((c) => {
+      const list = STUDENTS.filter((s) => s.active && s.class_id === c.id);
+      if (!list.length) return "";
+      return `<div class="grp">${esc(c.name)} <button type="button" class="btn btn-ghost btn-sm" data-ntall="${c.id}" style="padding:1px 8px">반 전체</button></div>` +
+        list.map((s) => `<label><input type="checkbox" data-ntstu="${s.id}" ${NT_SEL.has(s.id) ? "checked" : ""}> ${esc(s.name)}</label>`).join("");
+    }).join("");
+    $("ntStuCount").textContent = NT_SEL.size ? `${NT_SEL.size}명 선택` : "";
+  }
+  function setScope(v) {
+    NT_SCOPE = v;
+    document.querySelectorAll("#ntScope button").forEach((b) => b.classList.toggle("active", b.dataset.v === v));
+    $("ntClassWrap").hidden = v !== "class"; $("ntStuWrap").hidden = v !== "student";
+    if (v === "student") ntStudents();
+  }
+  function ntReset(first) {
+    $("ntId").value = ""; $("ntTitle").value = ""; $("ntBody").value = ""; $("ntPin").checked = false; $("ntLink").value = "";
+    $("ntStart").value = SSH.today(); $("ntEnd").value = ""; NT_SEL = new Set(); setScope("all");
+    $("ntSave").textContent = "공지 올리기";
+  }
+  // 다른 화면에서 개별 공지 초안 열기 (예: QUIZ 미응시 학생)
+  window.openNoticeDraft = function (o) {
+    showPage("notice");
+    setTimeout(() => {
+      ntReset(); NT_SEL = new Set(o.students || []); setScope("student");
+      $("ntTitle").value = o.title || ""; $("ntBody").value = o.body || "";
+      if (o.end) $("ntEnd").value = o.end;
+      if (o.link) { $("ntLink").value = o.link; if ($("ntLink").value !== o.link) setTimeout(() => ($("ntLink").value = o.link), 600); }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }, 300);
+  };
+  function bindNt() {
+    $("ntScope").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b) setScope(b.dataset.v); });
+    $("ntStu").addEventListener("change", (e) => { const c = e.target.closest("[data-ntstu]"); if (!c) return; c.checked ? NT_SEL.add(c.dataset.ntstu) : NT_SEL.delete(c.dataset.ntstu); $("ntStuCount").textContent = NT_SEL.size ? `${NT_SEL.size}명 선택` : ""; });
+    $("ntStu").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-ntall]"); if (!b) return;
+      const ids = STUDENTS.filter((s) => s.active && s.class_id === b.dataset.ntall).map((s) => s.id);
+      const all = ids.every((id) => NT_SEL.has(id));
+      ids.forEach((id) => (all ? NT_SEL.delete(id) : NT_SEL.add(id))); ntStudents();
+    });
+    $("ntTpl").addEventListener("click", async (e) => {
+      const d = e.target.closest("[data-tpldel]");
+      if (d) { e.stopPropagation(); if (confirm("이 문구를 지울까요?")) { await SSH.sb.from("notice_templates").delete().eq("id", d.dataset.tpldel); ntLoad(); } return; }
+      const c = e.target.closest("[data-tpl]"); if (!c) return;
+      const t = NT_TPL.find((x) => x.id === c.dataset.tpl);
+      $("ntBody").value = $("ntBody").value ? $("ntBody").value.replace(/\s*$/, "\n") + t.text : t.text;
+    });
+    $("ntTplSave").addEventListener("click", async () => {
+      const text = $("ntBody").value.trim();
+      if (!text) { SSH.toast("저장할 내용을 먼저 써 주세요.", true); return; }
+      const { error } = await SSH.sb.from("notice_templates").insert({ text });
+      if (error) { SSH.toast("저장하지 못했습니다.", true); return; }
+      SSH.toast("자주 쓰는 문구로 저장했어요."); ntLoad();
+    });
+    $("ntReset").addEventListener("click", () => ntReset());
+    $("ntForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const title = $("ntTitle").value.trim();
+      if (!title) { SSH.toast("제목을 입력해 주세요.", true); return; }
+      if (NT_SCOPE === "student" && !NT_SEL.size) { SSH.toast("받을 학생을 한 명 이상 골라 주세요.", true); return; }
+      if ($("ntEnd").value && $("ntEnd").value < $("ntStart").value) { SSH.toast("게시 끝 날짜가 시작보다 빨라요.", true); return; }
+      const lk = $("ntLink").value, lkOpt = $("ntLink").selectedOptions[0];
+      const row = { scope: NT_SCOPE, class_id: NT_SCOPE === "class" ? $("ntClass").value : null, title, body: $("ntBody").value.trim(), pinned: $("ntPin").checked,
+        start_date: $("ntStart").value || SSH.today(), end_date: $("ntEnd").value || null,
+        link_kind: lk ? lk.split(":")[0] : null, link_target: lk ? lk.slice(lk.indexOf(":") + 1) : null,
+        link_label: lk ? (lk.startsWith("quiz:") ? "복습 QUIZ 풀기" : lkOpt.textContent.replace(/^메뉴: /, "") + " 바로가기") : null };
+      $("ntSave").disabled = true;
+      const id = $("ntId").value;
+      const res = id ? await SSH.sb.from("notices").update(row).eq("id", id).select().single() : await SSH.sb.from("notices").insert(row).select().single();
+      if (res.error) { $("ntSave").disabled = false; SSH.toast("저장하지 못했습니다: " + res.error.message, true); return; }
+      const nid = res.data.id;
+      await SSH.sb.from("notice_targets").delete().eq("notice_id", nid);
+      if (NT_SCOPE === "student") {
+        const r2 = await SSH.sb.from("notice_targets").insert([...NT_SEL].map((sid) => ({ notice_id: nid, student_id: sid })));
+        if (r2.error) SSH.toast("받는 학생을 저장하지 못했습니다: " + r2.error.message, true);
+      }
+      $("ntSave").disabled = false;
+      SSH.toast(`${SCOPE_L[NT_SCOPE]}를 ${id ? "수정" : "올렸"}습니다.`);
+      ntReset(); ntLoad();
+    });
+    $("ntTable").addEventListener("click", async (e) => {
+      const ed = e.target.closest("[data-ntedit]"), del = e.target.closest("[data-ntdel]"), rd = e.target.closest("[data-ntread]");
+      if (ed) {
+        const n = NT.find((x) => x.id === ed.dataset.ntedit);
+        ntReset(); $("ntId").value = n.id; NT_SEL = new Set(n.targets); setScope(n.scope);
+        if (n.class_id) $("ntClass").value = n.class_id;
+        $("ntTitle").value = n.title; $("ntBody").value = n.body || ""; $("ntPin").checked = n.pinned;
+        $("ntStart").value = n.start_date; $("ntEnd").value = n.end_date || "";
+        $("ntLink").value = n.link_kind ? `${n.link_kind}:${n.link_target}` : "";
+        $("ntSave").textContent = "수정 내용 저장"; window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+      if (del && confirm("이 공지를 삭제할까요?")) { await SSH.sb.from("notices").delete().eq("id", del.dataset.ntdel); ntLoad(); }
+      if (rd) {
+        const n = NT.find((x) => x.id === rd.dataset.ntread), aud = audience(n);
+        const r = (sid) => n.reads.find((x) => x.student_id === sid);
+        $("ntReadCard").hidden = false;
+        $("ntReadCard").innerHTML = `<b>‘${esc(n.title)}’ 읽음 현황</b> <span class="muted small">(학생·학부모가 한 계정을 함께 써서, 누가 읽었는지까지는 알 수 없어요)</span>
+          <div class="tbl-wrap" style="margin-top:8px"><table class="tbl"><tr><th>학생</th><th>반</th><th>읽음</th>${n.scope === "student" ? "<th>확인했어요</th>" : ""}</tr>` +
+          aud.map((s) => `<tr><td><b>${esc(s.name)}</b></td><td class="small">${esc(className(s.class_id))}</td><td>${r(s.id) ? `<span class="todo-done small">✓ ${SSH.fmtDateTime(r(s.id).seen_at)}</span>` : '<span class="qs-cell none">안 읽음</span>'}</td>
+            ${n.scope === "student" ? `<td>${r(s.id)?.acked_at ? `<span class="todo-done small">👍 ${SSH.fmtDateTime(r(s.id).acked_at)}</span>` : '<span class="muted small">-</span>'}</td>` : ""}</tr>`).join("") + "</table></div>";
+        $("ntReadCard").scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    });
+  }
+
+  window.EXTRA_LOADERS = { summary: smLoad, qstat: qsInit, homework: hwLoad, notice: ntLoad };
+  bind(); bindHw(); bindNt();
 })();

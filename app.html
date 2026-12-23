@@ -64,6 +64,7 @@
     <section data-section="reports">
       <h1 class="page-title">TEST 결과 &amp; 피드백</h1>
       <p class="page-desc">수업 TEST · 마무리 TEST · 클리닉 TEST 분석지를 날짜순으로 모아 두었습니다. 누르면 크게 볼 수 있어요.</p>
+      <div class="card nt-card" id="noticeCard" hidden></div>
       <div class="card todo-card" id="todoCard" hidden></div>
       <div class="card mini-grape" id="miniGrape" hidden></div>
       <div class="filter-row" id="reportFilter">
@@ -492,23 +493,27 @@ async function loadQuiz() {
   ]);
   TESTS = (t || []).filter((x) => x.kind !== "concept"); WRONGS = {};
   (w || []).forEach((x) => (WRONGS[x.test_id] = x.wrong_numbers || []));
-  const { data: att } = await SSH.sb.from("quiz_attempts").select("test_id, created_at").eq("student_id", ME.id).order("created_at", { ascending: false });
+  const { data: att } = await SSH.sb.from("quiz_attempts").select("test_id, created_at").eq("student_id", ME.id).order("created_at", { ascending: true });
   const doneAt = {}; (att || []).forEach((a) => { if (!doneAt[a.test_id]) doneAt[a.test_id] = a.created_at; });
+  QUIZ_DONE = doneAt;
   const box = document.getElementById("quizList");
   if (!TESTS.length) { box.innerHTML = '<div class="card empty">아직 올라온 QUIZ가 없습니다.</div>'; return; }
   box.innerHTML = TESTS.map((t) => {
     const wn = WRONGS[t.id] || [], n = (t.questions || []).length;
     const got = doneAt[t.id];
     return `<div class="card quiz-item"><div><div class="qi-title">${SSH.esc(t.title)}</div>
-      <div class="muted small">${QKIND[t.kind] || ""} · ${SSH.fmtDate(t.test_date)} · ${n}문항${wn.length ? ` · <b style="color:var(--red)">내 오답 ${wn.length}개</b>` : ""}${got ? ` · <b style="color:#2f7a3c">✓ 완료 (${SSH.fmtDateTime(got)})</b>` : ""}</div></div>
+      <div class="muted small">${QKIND[t.kind] || ""} · ${SSH.fmtDate(t.test_date)} · ${n}문항${wn.length ? ` · <b style="color:var(--red)">내 오답 ${wn.length}개</b>` : ""}${got ? (SSH.isLate(got, t.due_date) ? ` · <b class="late">⏰ 늦게 완료 (${SSH.fmtDateTime(got)})</b>` : ` · <b style="color:#2f7a3c">✓ 완료 (${SSH.fmtDateTime(got)})</b>`)
+        : t.due_date ? ` · 기한 ${SSH.fmtDate(t.due_date)} ${SSH.ddBadge(t.due_date)}` : ""}</div></div>
       <div class="qi-actions">${wn.length ? `<button class="btn btn-main btn-sm" data-q="${t.id}" data-m="wrong">틀린 문제 먼저 (${wn.length})</button>` : ""}
       <button class="btn ${wn.length ? "btn-sub" : "btn-main"} btn-sm" data-q="${t.id}" data-m="all">전체 풀기</button>
       ${(t.variant_questions || []).length ? `<button class="btn btn-sub btn-sm" data-q="${t.id}" data-m="variant">변형 문제 (${t.variant_questions.length})</button>` : ""}</div></div>`;
   }).join("");
   box.querySelectorAll("[data-q]").forEach((b) => b.addEventListener("click", () => startQuiz(b.dataset.q, b.dataset.m)));
 }
+let QUIZ_DONE = {};
 function startQuiz(id, mode) {
   const t = TESTS.find((x) => x.id === id);
+  const doneBefore = !!QUIZ_DONE[id];
   SSHQ.run({
     title: mode === "variant" ? `${t.title} · 변형 문제` : t.title, questions: mode === "variant" ? t.variant_questions || [] : t.questions || [],
     mode: mode === "variant" ? "all" : mode, onlyNos: mode === "wrong" ? WRONGS[id] : null,
@@ -518,7 +523,7 @@ function startQuiz(id, mode) {
       setTimeout(loadQuiz, 300);
       if (error) return "";
       const total0 = REWARDS.reduce((a, b) => a + b.amount, 0), st = SSHG.state(total0);
-      return `<div class="quiz-reward">${SSHG.charSVG(st.level, 70)}<div><b>QUIZ 완료 기록! ✓</b><div class="small">사승훈T가 확인하고 포도알 🍇을 줄 거예요.</div></div></div>`;
+      return `<div class="quiz-reward">${SSHG.charSVG(st.level, 70)}<div><b>QUIZ 완료 기록! ${SSH.dday(t.due_date)?.n < 0 && !doneBefore ? "⏰" : "✓"}</b><div class="small">${SSH.dday(t.due_date)?.n < 0 && !doneBefore ? "기한이 지나서 ‘늦게 완료’로 기록됐어요. 다음엔 기한 안에 풀어 봐요!" : "사승훈T가 확인하고 포도알 🍇을 줄 거예요."}</div></div></div>`;
     },
   });
 }
@@ -666,13 +671,14 @@ function openHomework(h) {
     if (ok) HW_SELF.delete(h.id); else HW_SELF.add(h.id);
     closeViewer(); SSH.toast(ok ? "취소했어요." : "숙제 완료! 수업 시간에 확인받아요 👍");
     loadTodo().catch(() => {});
+  loadNotices().catch(() => {});
   };
 }
 async function loadTodo() {
   const box = document.getElementById("todoCard");
   const since14 = SSH.addDays(SSH.today(), -14), since7 = new Date(Date.now() - 7 * 86400000).toISOString();
   const [{ data: tests }, { data: att }, { data: reps }, sumRes, hwRes, selfRes, chkRes] = await Promise.all([
-    SSH.sb.from("tests").select("id, title, kind, class_id, test_date").gte("test_date", since14).order("test_date", { ascending: false }),
+    SSH.sb.from("tests").select("id, title, kind, class_id, test_date, due_date").gte("test_date", SSH.addDays(SSH.today(), -40)).order("test_date", { ascending: false }),
     SSH.sb.from("quiz_attempts").select("test_id").eq("student_id", ME.id),
     SSH.sb.from("reports").select("id, kind, lesson_date, created_at").eq("student_id", ME.id).gte("created_at", since7),
     ME.class_id ? SSH.sb.from("lesson_summaries").select("id, title, lesson_date, created_at").eq("class_id", ME.class_id).gte("created_at", since7) : Promise.resolve({ data: [] }),
@@ -683,22 +689,27 @@ async function loadTodo() {
   HW_TODO = (hwRes.data || []).filter((h) => !(chkRes.data || []).some((c) => c.homework_id === h.id));
   HW_SELF = new Set((selfRes.data || []).map((x) => x.homework_id));
   const done = new Set((att || []).map((a) => a.test_id));
-  const todo = (tests || []).filter((t) => ["lesson", "final", "clinic", "quiz"].includes(t.kind) && t.class_id && t.class_id === ME.class_id && !done.has(t.id));
-  const rows = [];
+  // 안 푼 복습 QUIZ: 기한이 있으면 기한 뒤 7일까지(기한 지남으로), 없으면 최근 14일
+  const todo = (tests || []).filter((t) => ["lesson", "final", "clinic", "quiz"].includes(t.kind) && t.class_id && t.class_id === ME.class_id && !done.has(t.id)
+    && (t.due_date ? t.due_date >= SSH.addDays(SSH.today(), -7) : t.test_date >= since14));
   const dn = (d) => ["일", "월", "화", "수", "목", "금", "토"][new Date(d + "T12:00:00").getDay()];
+  const md = (d) => `${Number(d.slice(5, 7))}/${Number(d.slice(8))}(${dn(d)})`;
+  const items = [];
   HW_TODO.forEach((h) => { const ok = HW_SELF.has(h.id);
-    rows.push(`<div class="todo-row ${ok ? "is-done" : ""}" data-go="hw" data-h="${h.id}"><div class="todo-ic" style="background:#f8f0dd">📒</div>
-    <div><div class="t1">${ok ? "✓ " : ""}숙제 · ${SSH.esc(h.title)}</div><div class="muted small">${Number(h.lesson_date.slice(5, 7))}/${Number(h.lesson_date.slice(8))}(${dn(h.lesson_date)}) 수업까지${ok ? " · 다 했어요!" : ""}</div></div><span class="go">${ok ? "확인" : "보기 →"}</span></div>`); });
-  todo.forEach((t) => rows.push(`<div class="todo-row" data-go="quiz" data-q="${t.id}"><div class="todo-ic" style="background:var(--red-soft)">✏️</div>
-    <div><div class="t1">복습 QUIZ 풀기</div><div class="muted small">${SSH.fmtDate(t.test_date)} · ${SSH.esc(t.title)}</div></div><span class="go">풀기 →</span></div>`));
-  (reps || []).forEach((r) => rows.push(`<div class="todo-row" data-go="report" data-r="${r.id}"><div class="todo-ic" style="background:var(--blue-soft)">📋</div>
-    <div><div class="t1">새 ${r.kind === "quiz" ? "QUIZ 성적표" : "분석지"}가 올라왔어요</div><div class="muted small">${SSH.fmtDate(r.lesson_date)} · ${SSH.esc(SSH.kindLabel[r.kind] || "")}</div></div><span class="go">보기 →</span></div>`));
-  (sumRes.data || []).forEach((s) => rows.push(`<div class="todo-row" data-go="summary" data-s="${s.id}"><div class="todo-ic" style="background:var(--green-soft)">📝</div>
-    <div><div class="t1">수업 내용 정리를 확인해요</div><div class="muted small">${SSH.fmtDate(s.lesson_date)} · ${SSH.esc(s.title)}</div></div><span class="go">보기 →</span></div>`));
+    items.push({ due: h.lesson_date, ok, html: `<div class="todo-row ${ok ? "is-done" : ""}" data-go="hw" data-h="${h.id}"><div class="todo-ic" style="background:#f8f0dd">📒</div>
+    <div><div class="t1">${ok ? "✓ " : ""}숙제 · ${SSH.esc(h.title)} ${ok ? "" : SSH.ddBadge(h.lesson_date)}</div><div class="muted small">기한 ${md(h.lesson_date)} 수업까지${ok ? " · 다 했어요!" : ""}</div></div><span class="go">${ok ? "확인" : "보기 →"}</span></div>` }); });
+  todo.forEach((t) => items.push({ due: t.due_date || "9999", ok: false, html: `<div class="todo-row" data-go="quiz" data-q="${t.id}"><div class="todo-ic" style="background:var(--red-soft)">✏️</div>
+    <div><div class="t1">복습 QUIZ 풀기 ${SSH.ddBadge(t.due_date)}</div><div class="muted small">${SSH.esc(t.title)}${t.due_date ? ` · 기한 ${md(t.due_date)}까지` : ""}${SSH.dday(t.due_date)?.n < 0 ? " · 지금 풀면 ‘늦게 완료’" : ""}</div></div><span class="go">풀기 →</span></div>` }));
+  items.sort((a, b) => (a.ok - b.ok) || (a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
+  const left = items.filter((x) => !x.ok).length;
+  const news = [];
+  if ((reps || []).length) news.push(`<button class="chip" data-go="report" data-r="${reps[0].id}">📋 새 분석지 ${reps.length}</button>`);
+  if ((sumRes.data || []).length) news.push(`<button class="chip" data-go="summary" data-s="${sumRes.data[0].id}">📝 새 수업 정리 ${sumRes.data.length}</button>`);
   box.hidden = false;
-  const left = rows.length - [...HW_TODO].filter((h) => HW_SELF.has(h.id)).length;
-  box.innerHTML = `<h3>📌 이번 주 할 일 ${left ? `<span class="badge badge-red" style="vertical-align:middle">${left}</span>` : ""}</h3>` + (left ? rows.join("")
-    : `${rows.join("")}<div class="todo-done">이번 주 할 일을 모두 끝냈어요! 👏</div><div class="todo-row" data-go="concept"><div class="todo-ic" style="background:#f6efe2">✅</div><div><div class="t1">여유가 있다면 국어 개념 CHECK QUIZ</div><div class="muted small">랜덤 20문제로 개념을 점검해 봐요</div></div><span class="go">가기 →</span></div>`);
+  box.innerHTML = `<h3>📌 이번 주 할 일 ${left ? `<span class="badge badge-red" style="vertical-align:middle">${left}</span>` : ""}</h3>` +
+    items.map((x) => x.html).join("") +
+    (left ? "" : `<div class="todo-done" style="padding:8px 0">이번 주 할 일을 모두 끝냈어요! 👏</div><div class="todo-row" data-go="concept"><div class="todo-ic" style="background:#f6efe2">✅</div><div><div class="t1">여유가 있다면 국어 개념 CHECK QUIZ</div><div class="muted small">랜덤 20문제로 개념을 점검해 봐요</div></div><span class="go">가기 →</span></div>`) +
+    (news.length ? `<div class="filter-row" style="margin:10px 0 0;gap:6px"><span class="muted small" style="align-self:center">새로 올라왔어요</span>${news.join("")}</div>` : "");
   box.querySelectorAll("[data-go]").forEach((el) => el.addEventListener("click", async () => {
     const g = el.dataset.go;
     if (g === "quiz") { showPage("quiz"); await loadQuiz(); if (TESTS.some((t) => t.id === el.dataset.q)) startQuiz(el.dataset.q, (WRONGS[el.dataset.q] || []).length ? "wrong" : "all"); }
@@ -706,6 +717,59 @@ async function loadTodo() {
     if (g === "summary") { showPage("summary"); openSummaryById(el.dataset.s); }
     if (g === "concept") showPage("concept");
     if (g === "hw") openHomework(HW_TODO.find((h) => h.id === el.dataset.h));
+  }));
+}
+
+/* ---------- 공지 (개별 · 반별 · 전체) ---------- */
+let NOTICES = [], NOTICE_READ = {};
+async function loadNotices() {
+  const box = document.getElementById("noticeCard");
+  const [{ data: n }, { data: rd }] = await Promise.all([
+    SSH.sb.from("notices").select("*").order("created_at", { ascending: false }).limit(100),
+    SSH.sb.from("notice_reads").select("*").eq("student_id", ME.id),
+  ]);
+  const today = SSH.today();
+  NOTICE_READ = {}; (rd || []).forEach((r) => (NOTICE_READ[r.notice_id] = r));
+  const RANK = { student: 0, class: 1, all: 2 };
+  NOTICES = (n || []).filter((x) => x.start_date <= today).sort((a, b) => (b.pinned - a.pinned) || (RANK[a.scope] - RANK[b.scope]) || (a.created_at < b.created_at ? 1 : -1));
+  const live = NOTICES.filter((x) => !x.end_date || x.end_date >= today), past = NOTICES.filter((x) => x.end_date && x.end_date < today);
+  if (!live.length && !past.length) { box.hidden = true; return; }
+  box.hidden = false;
+  const fresh = live.filter((x) => !NOTICE_READ[x.id]).length;
+  box.innerHTML = `<h3>📢 공지 ${fresh ? `<span class="nt-new">NEW ${fresh}</span>` : ""}</h3>` +
+    (live.length ? live.map(noticeHtml).join("") : '<div class="muted small" style="padding:6px 0">지금 올라온 공지가 없어요.</div>') +
+    (past.length ? `<button class="btn btn-ghost btn-sm" id="ntPast" style="margin-top:6px">지난 공지 ${past.length}개 보기</button>` : "");
+  bindNotices(box);
+  const pb = document.getElementById("ntPast");
+  if (pb) pb.onclick = () => { openViewer(`<div class="sum-view"><h3>지난 공지</h3>${past.map(noticeHtml).join("")}</div>`); bindNotices(document.querySelector(".sum-view")); };
+  const unseen = live.filter((x) => !NOTICE_READ[x.id]).map((x) => x.id);
+  if (unseen.length) SSH.sb.rpc("notice_mark", { p_ids: unseen, p_ack: false }).then(() => {});
+}
+const SCOPE_NAME = { student: "나에게 온 메시지", class: "반 공지", all: "전체 공지" };
+function noticeHtml(x) {
+  const r = NOTICE_READ[x.id];
+  const link = x.link_kind ? `<button class="btn btn-sub btn-sm" data-ntgo="${x.link_kind}:${SSH.esc(x.link_target)}">${SSH.esc(x.link_label || "바로가기")} →</button>` : "";
+  const ack = x.scope === "student" ? (r?.acked_at ? `<span class="nt-acked">👍 확인했어요</span>` : `<button class="btn btn-main btn-sm" data-ntack="${x.id}">확인했어요 👍</button>`) : "";
+  return `<div class="nt"><div class="nt-top">${x.pinned ? '<span class="nt-pin">📌</span>' : ""}<span class="nt-scope ${x.scope}">${SCOPE_NAME[x.scope]}</span>
+    <span class="nt-title">${SSH.esc(x.title)}</span>${r ? "" : '<span class="nt-new">NEW</span>'}</div>
+    ${x.body ? `<div class="nt-body ${x.body.length > 90 || x.body.split("\n").length > 3 ? "clip" : ""}">${SSH.esc(x.body)}</div>` : ""}
+    <div class="nt-actions"><span class="muted small">${SSH.fmtDate(x.start_date)}${x.end_date ? ` ~ ${SSH.fmtDate(x.end_date)}` : ""}</span>${link}${ack}</div></div>`;
+}
+function bindNotices(root) {
+  root.querySelectorAll(".nt-body.clip").forEach((el) => (el.onclick = () => el.classList.remove("clip")));
+  root.querySelectorAll("[data-ntack]").forEach((b) => (b.onclick = async () => {
+    b.disabled = true;
+    const { error } = await SSH.sb.rpc("notice_mark", { p_ids: [b.dataset.ntack], p_ack: true });
+    if (error) { b.disabled = false; SSH.toast("저장하지 못했어요. 잠시 후 다시 눌러 주세요.", true); return; }
+    NOTICE_READ[b.dataset.ntack] = { ...(NOTICE_READ[b.dataset.ntack] || {}), acked_at: new Date().toISOString() };
+    b.outerHTML = '<span class="nt-acked">👍 확인했어요</span>';
+    SSH.toast("사승훈T에게 확인했다고 전달했어요!");
+  }));
+  root.querySelectorAll("[data-ntgo]").forEach((b) => (b.onclick = async () => {
+    const [k, v] = [b.dataset.ntgo.slice(0, b.dataset.ntgo.indexOf(":")), b.dataset.ntgo.slice(b.dataset.ntgo.indexOf(":") + 1)];
+    if (document.getElementById("viewer")?.classList.contains("open")) closeViewer();
+    if (k === "page") { showPage(v); return; }
+    if (k === "quiz") { showPage("quiz"); await loadQuiz(); if (TESTS.some((t) => t.id === v)) startQuiz(v, (WRONGS[v] || []).length ? "wrong" : "all"); else SSH.toast("이 QUIZ는 열 수 없어요.", true); }
   }));
 }
 
@@ -741,6 +805,7 @@ const loaders = { summary: loadSummaries, concept: loadConcept, quiz: loadQuiz, 
   showPage("reports");
   loadRewards().then(renderMiniGrape).catch(() => {});
   loadTodo().catch(() => {});
+  loadNotices().catch(() => {});
 })();
 </script>
 </body>

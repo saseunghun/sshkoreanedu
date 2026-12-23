@@ -35,6 +35,7 @@
       <button data-page="reports">📋 분석지 기록</button>
       <button data-page="summary">📝 수업 내용 정리</button>
       <button data-page="homework">📒 숙제 관리</button>
+      <button data-page="notice">📢 공지 관리</button>
       <button data-page="quiz">✏️ QUIZ 관리 (복습·개념)</button>
       <button data-page="qstat">📊 QUIZ 현황 · 성적표</button>
       <button data-page="grape">🍇 포도알 · 상품</button>
@@ -182,6 +183,7 @@
             <div><label>종류</label><select id="qKind"><option value="lesson">수업 TEST</option><option value="final">마무리 TEST</option><option value="clinic">클리닉 TEST</option><option value="quiz">자유 QUIZ (홍보용 등)</option><option value="concept">국어 개념 CHECK QUIZ</option></select></div>
             <div><label>반</label><select id="qClass"></select></div>
             <div><label>날짜</label><input id="qDate" type="date" required></div>
+            <div id="qDueWrap"><label>풀이 기한 <span class="muted">(지나도 풀 수 있지만 '늦게 완료'로 표시)</span></label><input id="qDue" type="date"></div>
             <div><label>&nbsp;</label><button type="button" class="btn btn-sub" id="qAutoTitle" style="width:100%">제목 자동 채우기</button></div>
             <div class="full" id="qCatWrap" hidden><label>개념 분야 <span class="muted">(학생 화면에서 분야별로 묶여요 · 모든 재원생이 볼 수 있어요)</span></label><input id="qCat" list="qCatList" placeholder="예) 문법 개념"><datalist id="qCatList"><option value="문학 개념어"><option value="고전 어휘"><option value="한글 맞춤법"><option value="중세 국어"><option value="문법 개념"></datalist></div>
             <div class="full"><label>제목</label><input id="qTitle" required placeholder="예) 동북고2 12월 14일 수업 TEST"></div>
@@ -263,7 +265,7 @@
           <div class="inline-form">
             <div><label>반</label><select id="hwClass" required></select></div>
             <div><label>숙제 낸 날</label><input id="hwAssigned" type="date"></div>
-            <div><label>숙제 검사일 <span class="muted">(다음 수업)</span></label><input id="hwDue" type="date" required></div>
+            <div><label>기한 (검사일) <span class="muted">보통 다음 수업일</span></label><input id="hwDue" type="date" required></div>
             <div class="full"><label>제목</label><input id="hwTitle" required placeholder="예) 문법 개념 복습 + 문제집 풀기"></div>
           </div>
           <label>숙제 내용</label>
@@ -280,6 +282,34 @@
       </div>
     </section>
 
+    <!-- 공지 관리 -->
+    <section data-section="notice" hidden>
+      <h1 class="page-title">공지 관리</h1>
+      <p class="page-desc">학생 첫 화면 맨 위 '📢 공지'에 보여요. 전체 공지는 모든 학생·학부모님, 반별 공지는 그 반, 개별 공지는 고른 학생에게만 보입니다.</p>
+      <div class="card">
+        <form id="ntForm">
+          <input type="hidden" id="ntId">
+          <label>받는 사람</label>
+          <div class="seg" id="ntScope"><button type="button" data-v="all" class="active">전체 공지</button><button type="button" data-v="class">반별 공지</button><button type="button" data-v="student">개별 공지</button></div>
+          <div id="ntClassWrap" hidden style="margin-top:10px"><label>반</label><select id="ntClass"></select></div>
+          <div id="ntStuWrap" hidden style="margin-top:10px"><label>학생 고르기 <span class="muted" id="ntStuCount"></span></label><div class="nt-stu" id="ntStu"></div></div>
+          <label style="margin-top:12px">제목</label><input id="ntTitle" required placeholder="예) 이번 주 수업 시간 변경 안내 / 가온아, 이번 TEST 최고점!">
+          <label>내용</label><textarea id="ntBody" style="min-height:120px"></textarea>
+          <div class="muted small" style="margin-top:6px">자주 쓰는 문구 <button type="button" class="btn btn-ghost btn-sm" id="ntTplSave" style="padding:2px 10px">+ 지금 내용 저장</button></div>
+          <div class="nt-tpl" id="ntTpl"></div>
+          <div class="inline-form" style="margin-top:8px">
+            <div><label>게시 시작</label><input id="ntStart" type="date"></div>
+            <div><label>게시 끝 <span class="muted">(비우면 계속)</span></label><input id="ntEnd" type="date"></div>
+            <div><label>바로가기 버튼</label><select id="ntLink"></select></div>
+            <div style="display:flex;align-items:flex-end"><label style="display:flex;gap:8px;align-items:center;margin:0 0 10px;cursor:pointer;font-weight:700"><input type="checkbox" id="ntPin" style="width:auto;margin:0"> 📌 맨 위에 고정</label></div>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:6px"><button class="btn btn-main" id="ntSave">공지 올리기</button><button type="button" class="btn btn-ghost" id="ntReset">새로 쓰기</button></div>
+        </form>
+      </div>
+      <div class="card section-gap"><div class="tbl-wrap"><table class="tbl" id="ntTable"></table></div></div>
+      <div class="card section-gap" id="ntReadCard" hidden></div>
+    </section>
+
     <!-- QUIZ 현황 · 성적표 -->
     <section data-section="qstat" hidden>
       <h1 class="page-title">QUIZ 현황 · 성적표</h1>
@@ -292,7 +322,7 @@
           <div><button class="btn btn-main" id="qsLoad">불러오기</button></div>
         </div>
       </div>
-      <div class="card section-gap"><b>복습 QUIZ 현황표</b> <span class="muted small">(점수는 가장 높은 점수 · 괄호는 푼 횟수 · QUIZ 제목을 누르면 문항별 통계)</span>
+      <div class="card section-gap"><b>복습 QUIZ 현황표</b> <span class="muted small">(✓ 기한 내 · ⏰ 늦게 완료 · 점수는 가장 높은 점수 · 괄호는 푼 횟수 · QUIZ 제목을 누르면 문항별 통계)</span>
         <div class="tbl-wrap" style="margin-top:10px"><table class="tbl qs-tbl" id="qsTable"></table></div></div>
       <div class="card section-gap" id="qsItemCard" hidden></div>
       <div class="card section-gap"><b>국어 개념 CHECK QUIZ 완성도</b> <span class="muted small">(분야별로 최근에 맞힌 문항 비율)</span>
@@ -806,7 +836,7 @@ $("qAutoTitle").addEventListener("click", () => {
   $("qTitle").value = `${cls}${m}월 ${day}일 ${QK[$("qKind").value]}`;
 });
 function resetQuizForm() {
-  $("qId").value = ""; $("qTitle").value = ""; $("qText").value = ""; $("qVarText").value = ""; $("qPublic").checked = false;
+  $("qId").value = ""; $("qTitle").value = ""; $("qText").value = ""; $("qVarText").value = ""; $("qPublic").checked = false; $("qDue").value = ""; qDueTouched = false; syncDue();
   $("qPreview").innerHTML = ""; $("qWrongCard").hidden = true; $("qSave").textContent = "QUIZ 저장"; $("qCat").value = "";
 }
 $("qReset").addEventListener("click", resetQuizForm);
@@ -819,7 +849,7 @@ $("quizForm").addEventListener("submit", async (e) => {
   const old = QUIZZES.find((x) => x.id === $("qId").value);
   if (old) PARSED = SSHQ.keepCards(PARSED, old.questions);
   if (isC && !$("qCat").value.trim()) { SSH.toast("개념 분야를 입력해 주세요. (예: 문법 개념)", true); return; }
-  const row = { kind: $("qKind").value, class_id: isC ? null : $("qClass").value || null, category: isC ? $("qCat").value.trim() : null, test_date: $("qDate").value, title: $("qTitle").value.trim(),
+  const row = { kind: $("qKind").value, class_id: isC ? null : $("qClass").value || null, category: isC ? $("qCat").value.trim() : null, test_date: $("qDate").value, due_date: isC ? null : ($("qDue").value || null), title: $("qTitle").value.trim(),
     is_public: $("qPublic").checked, questions: PARSED, source_text: $("qText").value,
     variant_questions: VPARSED, variant_source_text: $("qVarText").value };
   const id = $("qId").value;
@@ -838,23 +868,27 @@ async function loadQuizzes() {
   const shown = QUIZZES.filter((t) => (quizFilter === "concept") === (t.kind === "concept"))
     .sort((a, b) => (quizFilter === "concept" ? (a.sort_order || 0) - (b.sort_order || 0) || String(a.category).localeCompare(String(b.category)) : 0));
   const solved = {}; (att || []).forEach((a) => ((solved[a.test_id] = solved[a.test_id] || new Set()).add(a.student_id)));
-  $("quizTable").innerHTML = "<tr><th>날짜</th><th>종류</th><th>반</th><th>제목</th><th>문항</th><th>푼 학생</th><th></th></tr>" +
+  $("quizTable").innerHTML = "<tr><th>날짜</th><th>종류</th><th>반</th><th>제목</th><th>기한</th><th>문항</th><th>푼 학생</th><th></th></tr>" +
     (shown.length ? shown.map((t) => `<tr><td>${SSH.fmtDate(t.test_date)}</td><td>${QK[t.kind]}</td><td>${t.kind === "concept" ? `<span class="badge badge-blue">${SSH.esc(t.category || "")}</span>` : t.class_id ? SSH.esc(className(t.class_id)) : "-"}</td>
-      <td>${SSH.esc(t.title)} ${t.is_public ? '<span class="badge badge-gold">홍보 공개</span>' : ""}</td><td>${(t.questions || []).length}${(t.variant_questions || []).length ? ` <span class="muted small">+변형 ${(t.variant_questions || []).length}</span>` : ""}</td><td>${solved[t.id]?.size || 0}명</td>
+      <td>${SSH.esc(t.title)} ${t.is_public ? '<span class="badge badge-gold">홍보 공개</span>' : ""}</td><td class="small">${t.due_date ? `${SSH.fmtDate(t.due_date)} ${SSH.ddBadge(t.due_date)}` : '<span class="muted">-</span>'}</td><td>${(t.questions || []).length}${(t.variant_questions || []).length ? ` <span class="muted small">+변형 ${(t.variant_questions || []).length}</span>` : ""}</td><td>${solved[t.id]?.size || 0}명</td>
       <td><div class="row-actions"><button class="btn btn-sub btn-sm" data-qedit="${t.id}">수정</button><button class="btn btn-ghost btn-sm" data-qtry="${t.id}">풀어보기</button><button class="btn btn-danger btn-sm" data-qdel="${t.id}">삭제</button></div></td></tr>`).join("")
-      : '<tr><td colspan="7" class="muted">등록된 QUIZ가 없습니다.</td></tr>');
+      : '<tr><td colspan="8" class="muted">등록된 QUIZ가 없습니다.</td></tr>');
 }
 $("quizFilter").addEventListener("click", (e) => {
   const c = e.target.closest(".chip"); if (!c) return;
   quizFilter = c.dataset.f; document.querySelectorAll("#quizFilter .chip").forEach((x) => x.classList.toggle("active", x === c)); loadQuizzes();
 });
-function syncQKind() { const c = $("qKind").value === "concept"; $("qCatWrap").hidden = !c; $("qClass").disabled = c; }
+function syncQKind() { const c = $("qKind").value === "concept"; $("qCatWrap").hidden = !c; $("qClass").disabled = c; $("qDueWrap").hidden = c; }
+let qDueTouched = false;
+function syncDue() { if (!qDueTouched && $("qDate").value) $("qDue").value = SSH.addDays($("qDate").value, 6); }
+$("qDate").addEventListener("change", syncDue);
+$("qDue").addEventListener("input", () => (qDueTouched = true));
 $("qKind").addEventListener("change", syncQKind);
 $("quizTable").addEventListener("click", async (e) => {
   const ed = e.target.closest("[data-qedit]"), tr = e.target.closest("[data-qtry]"), del = e.target.closest("[data-qdel]");
   if (ed) {
     const t = QUIZZES.find((x) => x.id === ed.dataset.qedit);
-    $("qId").value = t.id; $("qKind").value = t.kind; $("qClass").value = t.class_id || ""; $("qDate").value = t.test_date;
+    $("qId").value = t.id; $("qKind").value = t.kind; $("qClass").value = t.class_id || ""; $("qDate").value = t.test_date; $("qDue").value = t.due_date || ""; qDueTouched = true;
     $("qTitle").value = t.title; $("qPublic").checked = t.is_public; $("qCat").value = t.category || ""; syncQKind();
     $("qText").value = t.source_text || SSHQ.toText(t.questions || []); $("qVarText").value = t.variant_source_text || SSHQ.toText(t.variant_questions || []);
     $("qSave").textContent = "수정 내용 저장"; showParsed(); showWrongEditor(t);
@@ -917,10 +951,12 @@ async function renderGrid() {
   if (!list.length) { $("grapeGrid").innerHTML = '<tr><td class="muted">이 반에 학생이 없습니다.</td></tr>'; return; }
   const ids = list.map((s) => s.id);
   const week = new Date(new Date(date).getTime() - 7 * 864e5).toISOString();
-  const [{ data: att }, { data: hw }] = await Promise.all([
-    SSH.sb.from("quiz_attempts").select("student_id, created_at").in("student_id", ids).gte("created_at", week),
+  const [{ data: att }, { data: hw }, { data: dues }] = await Promise.all([
+    SSH.sb.from("quiz_attempts").select("student_id, test_id, created_at").in("student_id", ids).gte("created_at", week),
     SSH.sb.from("homeworks").select("id").eq("class_id", cls).eq("lesson_date", date),
+    SSH.sb.from("tests").select("id, due_date").eq("class_id", cls),
   ]);
+  const dueOf = (tid) => ((dues || []).find((t) => t.id === tid) || {}).due_date;
   let hwMap = {};
   if (hw && hw[0]) {
     const { data: chk } = await SSH.sb.from("homework_checks").select("*").eq("homework_id", hw[0].id);
@@ -934,8 +970,9 @@ async function renderGrid() {
   const HWL = { done: "완료", partial: "일부", missing: "미완료" };
   $("grapeGrid").innerHTML = `<tr><th>학생</th>${GKINDS.map(([k, t]) => `<th style="text-align:center">${t}<div><button class="btn btn-ghost btn-sm" data-all="${k}" style="padding:2px 8px;margin-top:4px">전체</button></div></th>`).join("")}<th>누적</th></tr>` +
     list.map((s) => {
-      const q = (att || []).filter((a) => a.student_id === s.id).length;
-      const hint = { quiz: q ? `최근 7일 ${q}회 완료` : "최근 7일 기록 없음", homework: hwMap[s.id] ? `분석지: ${HWL[hwMap[s.id]]}` : "", attendance: "", praise: "" };
+      const mine = (att || []).filter((a) => a.student_id === s.id), q = mine.length;
+      const late = mine.filter((a) => SSH.isLate(a.created_at, dueOf(a.test_id))).length;
+      const hint = { quiz: q ? `최근 7일 ${q}회 완료${late ? ` · ⏰늦게 ${late}` : " · 기한 내"}` : "최근 7일 기록 없음", homework: hwMap[s.id] ? `분석지: ${HWL[hwMap[s.id]]}` : "", attendance: "", praise: "" };
       return `<tr><td><b>${SSH.esc(s.name)}</b></td>${GKINDS.map(([k]) => `<td style="text-align:center"><label class="g-check"><input type="checkbox" data-g="${s.id}|${k}" ${gridState[`${s.id}|${k}`] ? "checked" : ""}><span>🍇</span></label>
         ${hint[k] ? `<div class="muted" style="font-size:11px">${hint[k]}</div>` : ""}</td>`).join("")}
         <td><b style="color:#6a2f93">${totalOfStu(s.id)}</b> <span class="muted small">Lv.${SSHG.state(totalOfStu(s.id)).level}</span></td></tr>`;
@@ -1006,7 +1043,7 @@ $("grapeLog").addEventListener("click", async (e) => {
   const session = await SSH.requireTeacher();
   if (!session) return;
   await loadBase();
-  $("mDate").value = SSH.today(); $("cDate").value = SSH.today(); $("qDate").value = SSH.today(); $("vDate").value = SSH.today();
+  $("mDate").value = SSH.today(); $("cDate").value = SSH.today(); $("qDate").value = SSH.today(); $("vDate").value = SSH.today(); syncDue();
   document.querySelectorAll(".nav button").forEach((b) => b.addEventListener("click", () => showPage(b.dataset.page)));
   showPage("home");
 })();
