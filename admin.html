@@ -36,6 +36,7 @@
       <button data-page="summary">📝 수업 내용 정리</button>
       <button data-page="homework">📒 숙제 관리</button>
       <button data-page="notice">📢 공지 관리</button>
+      <button data-page="feedback">💬 건의함 <span class="nav-dot" id="fbDot" hidden>0</span></button>
       <button data-page="quiz">✏️ QUIZ 관리 (복습·개념)</button>
       <button data-page="qstat">📊 QUIZ 현황 · 성적표</button>
       <button data-page="grape">🍇 포도알 · 상품</button>
@@ -310,6 +311,22 @@
       <div class="card section-gap" id="ntReadCard" hidden></div>
     </section>
 
+    <!-- 건의함 -->
+    <section data-section="feedback" hidden>
+      <h1 class="page-title">💬 건의함</h1>
+      <p class="page-desc">학생·학부모님이 보낸 불편한 점과 건의예요. <b>익명 글은 누가 썼는지 저장되지 않아</b> 선생님 화면에도 나오지 않아요.
+        이름 공개 글에 답변을 저장하면 그 학생 첫 화면 📢 공지로 답변이 가요. ‘모두에게 공개’를 체크하면 학생 건의함의 ‘자주 나온 건의 · 답변’에 작성자 없이 올라가요.</p>
+      <div class="card">
+        <div class="filter-row" id="fbFilter">
+          <button class="chip active" data-v="all">전체</button>
+          <button class="chip" data-v="new">새 글</button>
+          <button class="chip" data-v="seen">확인</button>
+          <button class="chip" data-v="done">반영 완료</button>
+        </div>
+        <div class="fb-admin" id="fbList"></div>
+      </div>
+    </section>
+
     <!-- QUIZ 현황 · 성적표 -->
     <section data-section="qstat" hidden>
       <h1 class="page-title">QUIZ 현황 · 성적표</h1>
@@ -399,6 +416,7 @@
 <script src="js/quizstats.js"></script>
 <script src="js/cardnews.js"></script>
 <script src="js/admin-extra.js" defer></script>
+<script src="js/admin-feedback.js" defer></script>
 <script>
 let CLASSES = [];
 let STUDENTS = [];

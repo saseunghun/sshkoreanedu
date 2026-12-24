@@ -384,3 +384,32 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
 #ntScope { display: flex; gap: 6px; }
 #ntScope button { flex: 1; border: 1px solid #ddd1c2; background: #fff; border-radius: 10px; padding: 10px 4px; font-weight: 800; cursor: pointer; font-size: 14px; font-family: inherit; }
 #ntScope button.active { background: var(--green-dark); color: #fff; border-color: var(--green-dark); }
+
+/* ---------- 건의함 ---------- */
+.fb-home { display: block; width: 100%; margin-top: 22px; padding: 14px 18px; border: 1px dashed #cdbfa9; border-radius: 14px; background: rgba(255,254,251,.7); color: #5d564c; font-size: 14px; text-align: left; cursor: pointer; line-height: 1.6; }
+.fb-home b { color: var(--green-dark); white-space: nowrap; }
+.fb-home:hover { background: #fff; border-color: var(--green); }
+.fb-card { max-width: 720px; }
+.fb-chips { margin: 4px 0 14px; }
+.fb-mode { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 4px; }
+.fb-mode button { text-align: left; border: 1.5px solid #ddd1c2; background: #fff; border-radius: 12px; padding: 12px 14px; cursor: pointer; display: flex; flex-direction: column; gap: 4px; color: var(--ink); }
+.fb-mode button span { font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+.fb-mode button.on { border-color: var(--green-dark); background: var(--green-soft); box-shadow: inset 0 0 0 1px var(--green-dark); }
+@media (max-width: 560px) { .fb-mode { grid-template-columns: 1fr; } }
+.fb-list { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.fb-item { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: #fff; }
+.fb-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 6px; }
+.fb-cat { font-weight: 800; font-size: 13px; }
+.fb-body { white-space: pre-wrap; line-height: 1.6; font-size: 14.5px; }
+.fb-reply { margin-top: 10px; padding: 10px 12px; background: var(--green-soft); border-radius: 10px; white-space: pre-wrap; line-height: 1.6; font-size: 14px; }
+.fb-reply b { display: block; color: var(--green-dark); font-size: 12.5px; margin-bottom: 2px; }
+/* 선생님 화면 */
+.fb-admin { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+.fb-admin .fb-item.new { border-color: var(--gold); box-shadow: 0 0 0 2px #f8f0dd; }
+.fb-edit { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+.fb-edit textarea { min-height: 70px; }
+.fb-edit-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 8px; }
+.fb-edit-bar select { width: auto; }
+.fb-edit-bar label { display: flex; gap: 6px; align-items: center; margin: 0; font-weight: 700; cursor: pointer; }
+.fb-edit-bar input[type=checkbox] { width: auto; margin: 0; }
+@media (max-width: 760px) { .fb-edit { grid-template-columns: 1fr; } }

@@ -446,7 +446,7 @@
   /* =================== 공지 관리 =================== */
   let NT = [], NT_SCOPE = "all", NT_TPL = [], NT_SEL = new Set();
   const SCOPE_L = { all: "전체 공지", class: "반별 공지", student: "개별 공지" };
-  const PAGE_LINKS = [["page:quiz", "복습 QUIZ 메뉴"], ["page:concept", "국어 개념 CHECK QUIZ"], ["page:summary", "수업 내용 간단 정리"], ["page:reports", "TEST 결과 & 피드백"], ["page:materials", "수업 자료 · 영상"], ["page:grape", "포도알"], ["page:curriculum", "수업 커리큘럼 일정"]];
+  const PAGE_LINKS = [["page:quiz", "복습 QUIZ 메뉴"], ["page:concept", "국어 개념 CHECK QUIZ"], ["page:summary", "수업 내용 간단 정리"], ["page:reports", "TEST 결과 & 피드백"], ["page:materials", "수업 자료 · 영상"], ["page:grape", "포도알"], ["page:curriculum", "수업 커리큘럼 일정"], ["page:feedback", "건의함"]];
   async function ntLoad() {
     if (!$("ntClass").options.length) {
       $("ntClass").innerHTML = CLASSES.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join("");

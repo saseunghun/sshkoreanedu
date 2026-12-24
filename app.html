@@ -52,6 +52,7 @@
       <button data-page="grape">🍇 포도알 · 사승훈T 키우기</button>
       <button data-page="progress">📈 학생 성취도 현황</button>
       <button data-page="curriculum">🗓️ 수업 커리큘럼 일정</button>
+      <button data-page="feedback">💬 건의함</button>
     </nav>
     <div class="side-bottom">
       <button class="btn btn-ghost btn-sm" data-page="password" id="pwNavBtn">비밀번호 변경</button>
@@ -74,6 +75,7 @@
         <button class="chip" data-kind="quiz">복습 QUIZ 성적표</button>
       </div>
       <div class="report-grid" id="reportGrid"></div>
+      <button class="fb-home" type="button" data-fbgo>💬 홈페이지를 쓰면서 불편한 점이나 바라는 점이 있나요? <b>사승훈T에게 익명으로 말하기 →</b></button>
     </section>
 
     <!-- 수업 자료 -->
@@ -164,6 +166,40 @@
       <h1 class="page-title">수업 커리큘럼 일정</h1>
       <p class="page-desc">매주 수업에서 배운 내용과 다음 수업에서 배울 내용입니다.</p>
       <div id="curriculumList" class="material-list"></div>
+    </section>
+
+    <!-- 건의함 -->
+    <section data-section="feedback" hidden>
+      <h1 class="page-title">💬 건의함</h1>
+      <p class="page-desc">홈페이지를 쓰면서 불편한 점, 바라는 점, 궁금한 점을 사승훈T에게 바로 전해 주세요. 학생도 학부모님도 쓸 수 있어요.</p>
+      <div class="card fb-card">
+        <form id="fbForm">
+          <label>어떤 이야기인가요?</label>
+          <div class="filter-row fb-chips" id="fbCat">
+            <button type="button" class="chip active" data-v="inconvenient">😣 불편한 점</button>
+            <button type="button" class="chip" data-v="suggest">💡 건의</button>
+            <button type="button" class="chip" data-v="question">❓ 질문</button>
+            <button type="button" class="chip" data-v="cheer">💛 응원 · 칭찬</button>
+          </div>
+          <label>누가 쓰나요? <span class="muted">(고르지 않아도 돼요)</span></label>
+          <div class="filter-row fb-chips" id="fbWriter">
+            <button type="button" class="chip" data-v="student">학생</button>
+            <button type="button" class="chip" data-v="parent">학부모</button>
+          </div>
+          <label>내용 <span class="muted" id="fbCount">0 / 1000</span></label>
+          <textarea id="fbBody" maxlength="1000" style="min-height:130px" placeholder="예) QUIZ 화면에서 글자가 너무 작아요 / 수업 자료를 날짜별로 찾기 쉬웠으면 좋겠어요"></textarea>
+          <label>보내는 방법</label>
+          <div class="fb-mode" id="fbMode">
+            <button type="button" class="on" data-v="anon"><b>🙈 익명으로 보내기</b><span>누가 썼는지 저장되지 않아요. 선생님도 알 수 없어요.</span></button>
+            <button type="button" data-v="named"><b>🙋 이름 공개하고 보내기</b><span>선생님 답변이 첫 화면 📢 공지로 와요.</span></button>
+          </div>
+          <p class="muted small" id="fbModeNote" style="margin:10px 0 0">익명 글의 답변은 지금 이 휴대폰(브라우저)의 ‘내가 보낸 글’에서만 볼 수 있어요.</p>
+          <button class="btn btn-main" id="fbSend" style="margin-top:14px;width:100%">사승훈T에게 보내기</button>
+          <p class="muted small" style="margin:8px 0 0;text-align:center">하루 5개까지 보낼 수 있어요.</p>
+        </form>
+      </div>
+      <div class="card section-gap"><b>📮 내가 보낸 글</b><div id="fbMine" class="fb-list"></div></div>
+      <div class="card section-gap" id="fbPublicCard" hidden><b>📌 자주 나온 건의 · 답변</b><div id="fbPublic" class="fb-list"></div></div>
     </section>
 
     <!-- 비밀번호 -->
@@ -773,7 +809,67 @@ function bindNotices(root) {
   }));
 }
 
-const loaders = { summary: loadSummaries, concept: loadConcept, quiz: loadQuiz, grape: loadGrape, reports: loadReports, materials: loadMaterials, shorts: loadShorts, progress: loadProgress, curriculum: loadCurriculum };
+
+/* ---------------- 건의함 ---------------- */
+const FB_CAT = { inconvenient: "😣 불편한 점", suggest: "💡 건의", question: "❓ 질문", cheer: "💛 응원 · 칭찬" };
+const FB_ST = { new: ["보냄", "badge-gold"], seen: ["선생님 확인", "badge-blue"], done: ["반영 완료", "badge-green"] };
+const fbKey = () => "ssok_fb_" + (ME?.id || "");
+function fbReceipts() { try { return JSON.parse(localStorage.getItem(fbKey()) || "[]"); } catch (e) { return []; } }
+function fbRemember(r) { try { const a = fbReceipts(); a.unshift(r); localStorage.setItem(fbKey(), JSON.stringify(a.slice(0, 100))); return true; } catch (e) { return false; } }
+let FB_MODE = "anon";
+function fbItem(f, mine) {
+  const st = FB_ST[f.status] || FB_ST.new;
+  return `<div class="fb-item"><div class="fb-top"><span class="fb-cat">${FB_CAT[f.category] || ""}</span>
+    ${mine ? `<span class="badge ${st[1]}">${st[0]}</span><span class="muted small">${f.anonymous ? "🙈 익명" : "🙋 이름 공개"} · ${SSH.fmtDateTime(f.created_at)}</span>` : ""}</div>
+    <div class="fb-body">${SSH.esc(f.body)}</div>
+    ${f.reply ? `<div class="fb-reply"><b>사승훈T 답변</b>${SSH.esc(f.reply)}</div>` : mine ? '<div class="muted small">아직 답변이 없어요.</div>' : ""}</div>`;
+}
+async function loadFeedback() {
+  const [mine, pub] = await Promise.all([SSH.sb.rpc("feedback_mine", { p_receipts: fbReceipts() }), SSH.sb.rpc("feedback_public")]);
+  const m = mine.data || [];
+  document.getElementById("fbMine").innerHTML = m.length ? m.map((f) => fbItem(f, true)).join("")
+    : '<div class="muted small" style="padding:8px 0">아직 보낸 글이 없어요. 익명으로 보낸 글은 그 글을 쓴 휴대폰에서만 보여요.</div>';
+  const p = pub.data || [];
+  document.getElementById("fbPublicCard").hidden = !p.length;
+  document.getElementById("fbPublic").innerHTML = p.map((f) => fbItem(f, false)).join("");
+}
+function bindFeedback() {
+  const pick = (id) => document.getElementById(id).addEventListener("click", (e) => {
+    const c = e.target.closest(".chip"); if (!c) return;
+    const on = c.classList.contains("active");
+    document.querySelectorAll(`#${id} .chip`).forEach((x) => x.classList.remove("active"));
+    if (!(id === "fbWriter" && on)) c.classList.add("active");
+  });
+  pick("fbCat"); pick("fbWriter");
+  document.getElementById("fbBody").addEventListener("input", (e) => (document.getElementById("fbCount").textContent = `${e.target.value.length} / 1000`));
+  document.getElementById("fbMode").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    FB_MODE = b.dataset.v;
+    document.querySelectorAll("#fbMode button").forEach((x) => x.classList.toggle("on", x === b));
+    document.getElementById("fbModeNote").textContent = FB_MODE === "anon"
+      ? "익명 글의 답변은 지금 이 휴대폰(브라우저)의 ‘내가 보낸 글’에서만 볼 수 있어요."
+      : `‘${ME.name}’ 계정으로 보내져요. 선생님 답변은 첫 화면 📢 공지와 ‘내가 보낸 글’에서 볼 수 있어요.`;
+  });
+  document.querySelectorAll("[data-fbgo]").forEach((b) => (b.onclick = () => showPage("feedback")));
+  document.getElementById("fbForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const body = document.getElementById("fbBody").value.trim();
+    if (!body) { SSH.toast("내용을 입력해 주세요.", true); return; }
+    const btn = document.getElementById("fbSend"); btn.disabled = true;
+    const { data, error } = await SSH.sb.rpc("feedback_submit", {
+      p_category: document.querySelector("#fbCat .chip.active")?.dataset.v || "suggest",
+      p_writer: document.querySelector("#fbWriter .chip.active")?.dataset.v || null,
+      p_body: body, p_anonymous: FB_MODE === "anon" });
+    btn.disabled = false;
+    if (error) { SSH.toast(/하루 5개|1000자|재원생/.test(error.message) ? error.message : "보내지 못했어요. 잠시 후 다시 시도해 주세요.", true); return; }
+    const kept = fbRemember(data.receipt), wasAnon = FB_MODE === "anon";
+    document.querySelector('#fbMode [data-v="anon"]').click();
+    document.getElementById("fbBody").value = ""; document.getElementById("fbCount").textContent = "0 / 1000";
+    SSH.toast(wasAnon ? (kept ? "익명으로 보냈어요. 고마워요!" : "익명으로 보냈어요. (이 브라우저에서는 답변 확인이 어려워요)") : "사승훈T에게 보냈어요. 고마워요!");
+    loadFeedback();
+  });
+}
+const loaders = { feedback: loadFeedback, summary: loadSummaries, concept: loadConcept, quiz: loadQuiz, grape: loadGrape, reports: loadReports, materials: loadMaterials, shorts: loadShorts, progress: loadProgress, curriculum: loadCurriculum };
 
 (async function init() {
   ME = await SSH.requireStudent();
@@ -788,6 +884,7 @@ const loaders = { summary: loadSummaries, concept: loadConcept, quiz: loadQuiz, 
     fn(c.dataset[attr]);
   });
   chipGroup("reportFilter", "kind", renderReports);
+  bindFeedback();
   chipGroup("materialFilter", "kind", renderMaterials);
   chipGroup("shortsFilter", "cat", renderShorts);
 
