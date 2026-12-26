@@ -56,6 +56,8 @@
 </div></header>
 
 <main class="pub-main">
+  <section class="card tt-card" id="ttBox" hidden></section>
+
   <section class="card hero">
     <div>
       <div class="badge badge-green" style="margin-bottom:10px">서울 강동 &amp; 송파 중/고등 국어 전문</div>
@@ -72,6 +74,8 @@
 
   <div class="pub-tabs" id="pubTabs">
     <button data-tab="shorts" class="active">🎬 숏츠 강의</button>
+    <button data-tab="news">📰 입시 뉴스</button>
+    <button data-tab="school">🏫 학교 소식</button>
     <button data-tab="curriculum">🗓️ 커리큘럼</button>
     <button data-tab="notes">📝 수업 맛보기</button>
     <button data-tab="quiz">✏️ 체험 QUIZ</button>
@@ -84,6 +88,16 @@
       <button class="chip" data-cat="독서">독서</button><button class="chip" data-cat="화법·작문">화법·작문</button><button class="chip" data-cat="기타">기타</button>
     </div>
     <div class="shorts-grid" id="shortsGrid"></div>
+  </section>
+
+  <section data-tab="news" hidden>
+    <p class="muted" style="margin-top:0">사승훈T가 매일 중·고등 입시 소식을 요약해 드려요. 원문 보기로 출처 기사를 확인할 수 있어요.</p>
+    <div id="newsBox"></div>
+  </section>
+
+  <section data-tab="school" hidden>
+    <p class="muted" style="margin-top:0">학교별 시험 총평, 시험 범위·일정 같은 내신 정보를 정리했어요.</p>
+    <div id="schoolBox"></div>
   </section>
 
   <section data-tab="curriculum" hidden><div id="curBox"></div></section>
@@ -117,6 +131,7 @@
 <script src="js/common.js"></script>
 <script src="js/youtube.js"></script>
 <script src="js/quiz.js"></script>
+<script src="js/news.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 let SHORTS = [], TESTS = [];
@@ -125,7 +140,7 @@ function closeViewer() { $("viewer").classList.remove("open"); $("viewerBody").i
 function openTab(t) {
   document.querySelectorAll("#pubTabs button").forEach((b) => b.classList.toggle("active", b.dataset.tab === t));
   document.querySelectorAll("section[data-tab]").forEach((s) => (s.hidden = s.dataset.tab !== t));
-  if (!loaded[t]) { loaded[t] = true; ({ shorts: loadShorts, curriculum: loadCur, notes: loadNotes, quiz: loadQuiz }[t] || (() => {}))(); }
+  if (!loaded[t]) { loaded[t] = true; ({ news: () => SSHN.mount($("newsBox"), "admission"), school: () => SSHN.mount($("schoolBox"), "school"), shorts: loadShorts, curriculum: loadCur, notes: loadNotes, quiz: loadQuiz }[t] || (() => {}))(); }
   if (t === "contact") $("pubTabs").scrollIntoView({ behavior: "smooth" });
 }
 $("pubTabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) openTab(b.dataset.tab); });
@@ -210,7 +225,12 @@ async function loadQuiz() {
   }));
 }
 
-if (!SSH.configured) SSH.notConfiguredMessage(); else openTab("shorts");
+if (!SSH.configured) SSH.notConfiguredMessage(); else {
+  SSHN.timetable($("ttBox"));
+  const fromHash = () => { const want = (location.hash || "").replace("#", ""); return ["news", "school", "curriculum", "notes", "quiz", "contact"].includes(want) ? want : null; };
+  openTab(fromHash() || "shorts");
+  window.addEventListener("hashchange", () => { const t = fromHash(); if (t) { openTab(t); $("pubTabs").scrollIntoView({ behavior: "smooth" }); } });
+}
 </script>
 </body>
 </html>

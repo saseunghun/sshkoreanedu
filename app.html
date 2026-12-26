@@ -52,6 +52,7 @@
       <button data-page="grape">🍇 포도알 · 사승훈T 키우기</button>
       <button data-page="progress">📈 학생 성취도 현황</button>
       <button data-page="curriculum">🗓️ 수업 커리큘럼 일정</button>
+      <button data-page="news">📰 입시 · 학교 뉴스</button>
       <button data-page="feedback">💬 건의함</button>
     </nav>
     <div class="side-bottom">
@@ -168,6 +169,15 @@
       <div id="curriculumList" class="material-list"></div>
     </section>
 
+    <!-- 입시 · 학교 뉴스 -->
+    <section data-section="news" hidden>
+      <h1 class="page-title">📰 입시 · 학교 뉴스</h1>
+      <p class="page-desc">사승훈T가 정리한 중·고등 입시 소식과 학교별 시험 총평 · 시험 정보예요.</p>
+      <div class="filter-row nw-subtabs" id="nwTabs"><button class="chip active" data-v="school">🏫 학교 소식</button><button class="chip" data-v="admission">📰 입시 뉴스</button></div>
+      <div id="nwSchool"></div>
+      <div id="nwAdm" hidden></div>
+    </section>
+
     <!-- 건의함 -->
     <section data-section="feedback" hidden>
       <h1 class="page-title">💬 건의함</h1>
@@ -238,6 +248,7 @@
 <script src="js/quiz.js"></script>
 <script src="js/quizstats.js"></script>
 <script src="js/grape.js"></script>
+<script src="js/news.js"></script>
 <script>
 let ME = null;
 let REPORTS = [];
@@ -869,7 +880,22 @@ function bindFeedback() {
     loadFeedback();
   });
 }
-const loaders = { feedback: loadFeedback, summary: loadSummaries, concept: loadConcept, quiz: loadQuiz, grape: loadGrape, reports: loadReports, materials: loadMaterials, shorts: loadShorts, progress: loadProgress, curriculum: loadCurriculum };
+
+/* ---------------- 입시 · 학교 뉴스 ---------------- */
+let NW_ADM_LOADED = false;
+async function loadNews() {
+  await SSHN.mount(document.getElementById("nwSchool"), "school", { mySchool: ME.school });
+}
+function bindNews() {
+  document.getElementById("nwTabs").addEventListener("click", (e) => {
+    const c = e.target.closest(".chip"); if (!c) return;
+    document.querySelectorAll("#nwTabs .chip").forEach((x) => x.classList.toggle("active", x === c));
+    const adm = c.dataset.v === "admission";
+    document.getElementById("nwSchool").hidden = adm; document.getElementById("nwAdm").hidden = !adm;
+    if (adm && !NW_ADM_LOADED) { NW_ADM_LOADED = true; SSHN.mount(document.getElementById("nwAdm"), "admission", { aud: /중/.test(ME.school || "") ? "mid" : "all" }); }
+  });
+}
+const loaders = { news: loadNews, feedback: loadFeedback, summary: loadSummaries, concept: loadConcept, quiz: loadQuiz, grape: loadGrape, reports: loadReports, materials: loadMaterials, shorts: loadShorts, progress: loadProgress, curriculum: loadCurriculum };
 
 (async function init() {
   ME = await SSH.requireStudent();
@@ -885,6 +911,7 @@ const loaders = { feedback: loadFeedback, summary: loadSummaries, concept: loadC
   });
   chipGroup("reportFilter", "kind", renderReports);
   bindFeedback();
+  bindNews();
   chipGroup("materialFilter", "kind", renderMaterials);
   chipGroup("shortsFilter", "cat", renderShorts);
 

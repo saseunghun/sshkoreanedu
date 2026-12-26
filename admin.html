@@ -36,6 +36,8 @@
       <button data-page="summary">📝 수업 내용 정리</button>
       <button data-page="homework">📒 숙제 관리</button>
       <button data-page="notice">📢 공지 관리</button>
+      <button data-page="news">📰 입시 · 학교 뉴스</button>
+      <button data-page="timetable">🗓️ 시간표 · 학교 목록</button>
       <button data-page="feedback">💬 건의함 <span class="nav-dot" id="fbDot" hidden>0</span></button>
       <button data-page="quiz">✏️ QUIZ 관리 (복습·개념)</button>
       <button data-page="qstat">📊 QUIZ 현황 · 성적표</button>
@@ -311,6 +313,85 @@
       <div class="card section-gap" id="ntReadCard" hidden></div>
     </section>
 
+    <!-- 입시 · 학교 뉴스 -->
+    <section data-section="news" hidden>
+      <h1 class="page-title">📰 입시 · 학교 뉴스</h1>
+      <p class="page-desc">여기 올린 소식은 <b>재원생 · 비재원생 모두</b>에게 보여요. 홍보 페이지 '입시 뉴스' · '학교 소식' 탭과 학생 화면 '입시 · 학교 뉴스' 메뉴에 나와요.
+        카톡방에는 <b>sshkoreanedu.vercel.app/public.html#news</b> 링크를 같이 올리면 바로 입시 뉴스 탭이 열려요.</p>
+      <div class="card">
+        <b>💬 카톡 글로 한 번에 올리기</b>
+        <p class="muted small" style="margin:4px 0 10px">오픈 채팅방에 올린 글을 그대로 붙여 넣으세요. 제목 줄 → ✎ 요약 → ✎출처 링크를 한 기사로 보고 자동으로 나눠요.</p>
+        <div class="inline-form">
+          <div><label>날짜</label><input type="date" id="kkDate"></div>
+          <div><label>대상 (기본값)</label><select id="kkAud"><option value="all">중·고등 공통</option><option value="mid">중등</option><option value="high">고등</option></select></div>
+        </div>
+        <textarea id="kkText" style="min-height:160px" placeholder="학생부 자율·자치활동 기록법&#10;화학과 생명과학을 연계한 탐구&#10;&#10;✎EBSi는 …&#10;✎출처 https://…"></textarea>
+        <div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="btn btn-sub" id="kkSplit">기사 나누기</button><button type="button" class="btn btn-main" id="kkSave" hidden>선택한 기사 올리기</button></div>
+        <div class="nw-drafts" id="kkDrafts"></div>
+      </div>
+      <div class="card section-gap">
+        <form id="nwForm">
+          <input type="hidden" id="nwId">
+          <b id="nwFormTitle">✍️ 직접 쓰기</b>
+          <div class="filter-row" id="nwKind" style="margin:10px 0"><button type="button" class="chip active" data-v="admission">📰 입시 뉴스</button><button type="button" class="chip" data-v="school">🏫 학교 소식</button></div>
+          <div class="inline-form">
+            <div><label>날짜</label><input type="date" id="nwDate" required></div>
+            <div data-k="admission"><label>대상</label><select id="nwAud"><option value="all">중·고등 공통</option><option value="mid">중등</option><option value="high">고등</option></select></div>
+            <div data-k="school" hidden><label>학교</label><select id="nwSchool"></select></div>
+            <div data-k="school" hidden><label>분류</label><select id="nwCat"><option value="review">📝 시험 총평</option><option value="info">📌 시험 정보</option><option value="schedule">📅 학사 일정</option><option value="etc">📎 기타 소식</option></select></div>
+            <div data-k="school" hidden><label>시험일 <span class="muted">(넣으면 D-day 표시)</span></label><input type="date" id="nwExam"></div>
+          </div>
+          <label>제목</label><input id="nwTitle" required maxlength="200" placeholder="예) 동북고2 2학기 기말고사 국어 총평">
+          <label>부제 <span class="muted">(선택)</span></label><input id="nwSub" placeholder="예) 문학 비중 ↑, 서술형 3문항">
+          <label>요약 내용 <span class="muted">(한 줄에 하나씩 · 앞에 ✎는 붙이지 않아도 돼요)</span></label><textarea id="nwPts" style="min-height:120px"></textarea>
+          <label>출처 링크 <span class="muted">(한 줄에 하나 · "이름 주소" 또는 주소만)</span></label><textarea id="nwSrc" style="min-height:60px" placeholder="EBSi https://news.smmt.kr/w624Tr"></textarea>
+          <label>이미지 <span class="muted">(총평 카드뉴스 등 · 여러 장 가능)</span></label><input type="file" id="nwImg" accept="image/*" multiple>
+          <div class="nw-thumbs" id="nwThumbs"></div>
+          <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:10px">
+            <label style="display:flex;gap:8px;align-items:center;margin:0;cursor:pointer;font-weight:700"><input type="checkbox" id="nwPin" style="width:auto;margin:0"> 📌 중요 (맨 위 고정)</label>
+            <label style="display:flex;gap:8px;align-items:center;margin:0;cursor:pointer;font-weight:700"><input type="checkbox" id="nwPub" style="width:auto;margin:0" checked> 공개</label>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:12px"><button class="btn btn-main" id="nwSave">올리기</button><button type="button" class="btn btn-ghost" id="nwReset">새로 쓰기</button></div>
+        </form>
+      </div>
+      <div class="card section-gap">
+        <div class="filter-row" id="nwListF"><button class="chip active" data-v="all">전체</button><button class="chip" data-v="admission">📰 입시 뉴스</button><button class="chip" data-v="school">🏫 학교 소식</button></div>
+        <div class="tbl-wrap"><table class="tbl" id="nwTable"></table></div>
+      </div>
+    </section>
+
+    <!-- 시간표 · 학교 목록 -->
+    <section data-section="timetable" hidden>
+      <h1 class="page-title">🗓️ 시간표 · 학교 목록</h1>
+      <p class="page-desc">홍보 페이지(비재원생) <b>첫 화면 맨 위</b>에 학교별로 보여요. 수업이 하나라도 있는 학교만 탭으로 나와요.</p>
+      <div class="grid-2">
+        <div class="card">
+          <form id="ttForm">
+            <input type="hidden" id="ttId">
+            <b id="ttFormTitle">수업 추가</b>
+            <label style="margin-top:10px">학교</label><select id="ttSchool" required></select>
+            <label>반 이름</label><input id="ttName" required maxlength="60" placeholder="예) 고2 내신 정규반">
+            <label>요일 · 시간</label><input id="ttTime" placeholder="예) 토 10:00~12:30 / 화·목 19:00~21:00">
+            <div class="inline-form">
+              <div><label>개강일 <span class="muted">(선택)</span></label><input type="date" id="ttStart"></div>
+              <div><label>모집 상태</label><select id="ttStatus"><option value="open">모집 중</option><option value="soon">마감 임박</option><option value="wait">대기 접수</option><option value="closed">마감</option></select></div>
+              <div><label>순서</label><input type="number" id="ttOrder" value="0"></div>
+            </div>
+            <label>메모 <span class="muted">(선택)</span></label><input id="ttMemo" placeholder="예) 주 1회 정규 + 1대1 클리닉">
+            <label style="display:flex;gap:8px;align-items:center;margin:10px 0 0;cursor:pointer;font-weight:700"><input type="checkbox" id="ttVis" style="width:auto;margin:0" checked> 홍보 페이지에 보이기</label>
+            <div style="display:flex;gap:8px;margin-top:12px"><button class="btn btn-main" id="ttSave">저장</button><button type="button" class="btn btn-ghost" id="ttReset">새로 쓰기</button></div>
+          </form>
+        </div>
+        <div class="card">
+          <b>🏫 학교 목록</b>
+          <p class="muted small" style="margin:4px 0 10px">뉴스와 시간표에서 고르는 학교예요. 순서 숫자가 작을수록 앞에 나와요. 학교를 지우면 그 학교 시간표도 함께 지워져요.</p>
+          <div id="scList"></div>
+          <div class="sc-row" style="margin-top:10px"><input id="scNew" placeholder="새 학교 (예: 한영고, 강일중)"><input type="number" id="scNewOrder" value="10"><button type="button" class="btn btn-main btn-sm" id="scAdd">추가</button><span></span></div>
+        </div>
+      </div>
+      <div class="card section-gap"><div class="tbl-wrap"><table class="tbl" id="ttTable"></table></div></div>
+    </section>
+
     <!-- 건의함 -->
     <section data-section="feedback" hidden>
       <h1 class="page-title">💬 건의함</h1>
@@ -417,6 +498,8 @@
 <script src="js/cardnews.js"></script>
 <script src="js/admin-extra.js" defer></script>
 <script src="js/admin-feedback.js" defer></script>
+<script src="js/news.js" defer></script>
+<script src="js/admin-news.js" defer></script>
 <script>
 let CLASSES = [];
 let STUDENTS = [];

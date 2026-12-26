@@ -413,3 +413,57 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
 .fb-edit-bar label { display: flex; gap: 6px; align-items: center; margin: 0; font-weight: 700; cursor: pointer; }
 .fb-edit-bar input[type=checkbox] { width: auto; margin: 0; }
 @media (max-width: 760px) { .fb-edit { grid-template-columns: 1fr; } }
+.badge-gray { background: #eceae5; color: #5d564c; }
+
+/* ---------- 입시 뉴스 · 학교 소식 ---------- */
+.nw-filter { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+.nw-filter .filter-row { margin: 0; }
+.nw-filter input[type=search] { max-width: 420px; }
+.nw-day { font-weight: 900; font-size: 15px; color: var(--green-dark); margin: 18px 0 8px; padding-left: 2px; }
+.nw-day:first-child { margin-top: 0; }
+.nw-card { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; margin-bottom: 12px; box-shadow: 0 2px 10px rgba(60,50,30,.04); }
+.nw-tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
+.nw-title { margin: 0; font-size: 18px; line-height: 1.45; letter-spacing: -.02em; }
+.nw-sub { margin-top: 2px; color: #5d564c; font-weight: 700; font-size: 14.5px; }
+.nw-pts { margin: 12px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.nw-pts li { position: relative; padding-left: 18px; line-height: 1.7; font-size: 15px; word-break: keep-all; overflow-wrap: anywhere; }
+.nw-pts li::before { content: "✎"; position: absolute; left: 0; top: 0; color: var(--green-dark); font-size: 13px; }
+.nw-imgs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 12px; }
+.nw-imgs img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); display: block; }
+.nw-src { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.nw-src a { text-decoration: none; }
+.nw-more { width: 100%; }
+.nw-dday { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 12px; }
+.nw-dd { flex: none; background: var(--green-soft); border-radius: 12px; padding: 10px 14px; display: flex; flex-direction: column; gap: 2px; min-width: 150px; }
+.nw-dd b { color: #c0392b; font-size: 18px; }
+.nw-dd span { font-size: 13px; font-weight: 700; }
+.nw-subtabs { display: flex; gap: 8px; margin-bottom: 14px; }
+
+/* ---------- 홍보 페이지: 학교별 수업 시간표 ---------- */
+.tt-card { padding: 22px 24px; margin-bottom: 18px; }
+.tt-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.tt-head h2 { margin: 0; font-size: 21px; letter-spacing: -.03em; }
+.tt-head a { text-decoration: none; }
+.tt-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.tt-tabs button { border: 1px solid #ddd1c2; background: #fff; border-radius: 999px; padding: 8px 16px; font-weight: 800; cursor: pointer; font-size: 14px; }
+.tt-tabs button.active { background: var(--green-dark); color: #fff; border-color: var(--green-dark); }
+.tt-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.tt-row { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; background: #fffefb; display: flex; flex-direction: column; gap: 6px; }
+.tt-row.closed { opacity: .6; }
+.tt-name { font-weight: 900; font-size: 16px; }
+.tt-time { font-weight: 700; font-size: 15px; color: var(--green-dark); }
+.tt-meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; color: #5d564c; }
+.tt-memo { font-size: 13px; color: #5d564c; line-height: 1.5; }
+.tt-foot { margin-top: 12px; }
+/* 선생님 화면 */
+.nw-drafts { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.nw-draft { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: start; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: #fff; }
+.nw-draft input[type=checkbox] { width: auto; margin: 4px 0 0; }
+.nw-draft select { width: auto; margin: 0; }
+.nw-thumbs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+.nw-thumbs div { position: relative; }
+.nw-thumbs img { width: 84px; height: 84px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
+.nw-thumbs button { position: absolute; top: -6px; right: -6px; width: 24px; height: 24px; border-radius: 50%; border: 0; background: #c0392b; color: #fff; cursor: pointer; font-weight: 900; line-height: 1; }
+.sc-row { display: grid; grid-template-columns: 1fr 90px auto auto; gap: 8px; align-items: center; margin-bottom: 6px; }
+.sc-row input { margin: 0; }
+.nowrap { white-space: nowrap; }
