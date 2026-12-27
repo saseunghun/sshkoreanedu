@@ -467,3 +467,14 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
 .sc-row { display: grid; grid-template-columns: 1fr 90px auto auto; gap: 8px; align-items: center; margin-bottom: 6px; }
 .sc-row input { margin: 0; }
 .nowrap { white-space: nowrap; }
+
+/* ---------- 오답 유형 관리 ---------- */
+.wt-list { display: flex; flex-direction: column; gap: 10px; }
+.wt-cat-h { font-weight: 900; color: var(--green-dark); margin: 10px 0 2px; font-size: 15px; }
+.wt-item { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: #fff; }
+.wt-row { display: grid; grid-template-columns: 170px 1fr 80px; gap: 8px; }
+.wt-row input, .wt-row select { margin: 0; }
+.wt-item textarea { min-height: 70px; margin: 8px 0 0; }
+.wt-bar { display: flex; gap: 8px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+.wt-bar .muted { margin-left: auto; }
+@media (max-width: 760px) { .wt-row { grid-template-columns: 1fr; } }

@@ -19,7 +19,11 @@
     return out.join("\n");
   };
 
-  R.pct = (t) => (t && t.total > 0 ? Math.round((Math.min(t.correct, t.total) / t.total) * 100) : 0);
+  R.pct = (t) => (t && !t.skip && t.total > 0 ? Math.round((Math.min(t.correct, t.total) / t.total) * 100) : 0);
+  // 미실시(반 전체) · 미응시(학생 개인)
+  R.SKIP = { notheld: "미실시", absent: "미응시" };
+  R.isSkip = (t) => !!(t && t.skip);
+  R.skipLabel = (t) => (t && t.skip ? R.SKIP[t.skip] || "미실시" : "");
 
   R.fmtDateLong = function (v) {
     if (!v) return "-";
@@ -38,10 +42,21 @@
       <text x="60" y="62">${p}%</text></svg>`;
   }
 
+  function skipCard(name, t, alt) {
+    const lab = R.skipLabel(t);
+    const msg = t.skip === "absent" ? "이번 TEST에 응시하지 못했어요." : "이번 수업에서는 진행하지 않았어요.";
+    return `<div class="rpt-test skip ${alt ? "alt" : ""}">
+      <div class="rpt-test-name">${name}</div>
+      <div class="rpt-test-top"><div class="rpt-skip-ring">${lab}</div><div><div class="rpt-skip-msg">${msg}</div>${t.reason ? `<div class="rpt-tags"><span class="rpt-tag">사유 · ${esc(t.reason)}</span></div>` : ""}</div></div>
+      <div class="rpt-wrong"><div class="rpt-wrong-h">주요 오답</div><div class="rpt-none">-</div></div>
+    </div>`;
+  }
+
   function testCard(name, t, avg, prev, alt) {
+    if (R.isSkip(t)) return skipCard(name, t, alt);
     const p = R.pct(t);
     const tags = [];
-    if (prev) {
+    if (prev && !R.isSkip(prev)) {
       const d = p - R.pct(prev);
       tags.push(d === 0 ? `<span class="rpt-tag">지난번과 같음</span>` : `<span class="rpt-tag ${d > 0 ? "up" : "down"}">지난번 대비 ${d > 0 ? "▲" : "▼"} ${Math.abs(d)}%p</span>`);
     }
@@ -60,7 +75,7 @@
 
   function trend(kind, history, d) {
     const rows = [...(history || []).slice(-5), { ...d, now: true }];
-    const bar = (t, b2) => (t ? `<div class="rpt-bar ${b2 ? "b2" : ""}" style="height:${Math.max(3, R.pct(t))}%"><span>${R.pct(t)}</span></div>` : "");
+    const bar = (t, b2) => (t && R.isSkip(t) ? `<div class="rpt-bar-skip">${R.skipLabel(t)}</div>` : t ? `<div class="rpt-bar ${b2 ? "b2" : ""}" style="height:${Math.max(3, R.pct(t))}%"><span>${R.pct(t)}</span></div>` : "");
     const groups = rows.map((h) => `<div class="rpt-bar-g ${h.now ? "now" : ""}">${kind === "lesson" ? bar(h.pre) + bar(h.post, true) : bar(h.clinic)}</div>`).join("");
     const labels = rows.map((h) => `<div class="${h.now ? "now" : ""}">${h.now ? "이번" : short(h.date)}</div>`).join("");
     const lg = kind === "lesson" ? '<span><i></i>수업 TEST</span><span><i class="b2"></i>마무리 TEST</span>' : '<span><i></i>클리닉 TEST</span>';
@@ -145,10 +160,11 @@
   R.render = function (kind, d, ex = {}) {
     if (kind === "quiz") return R.renderQuiz(d, ex);
     const isL = kind === "lesson";
-    const prev = (ex.history || []).slice(-1)[0];
+    // 지난번 대비: 마지막으로 '실시한' TEST와 비교
+    const prevOf = (k) => [...(ex.history || [])].reverse().map((h) => h[k]).find((t) => t && !R.isSkip(t));
     const tests = isL
-      ? `<div class="rpt-tests">${testCard("수업 TEST", d.pre, ex.avg?.pre, prev?.pre)}${testCard("마무리 TEST", d.post, ex.avg?.post, prev?.post, true)}</div>`
-      : `<div class="rpt-tests">${testCard("클리닉 TEST", d.clinic, ex.avg?.clinic, prev?.clinic)}
+      ? `<div class="rpt-tests">${testCard("수업 TEST", d.pre, ex.avg?.pre, prevOf("pre"))}${testCard("마무리 TEST", d.post, ex.avg?.post, prevOf("post"), true)}</div>`
+      : `<div class="rpt-tests">${testCard("클리닉 TEST", d.clinic, ex.avg?.clinic, prevOf("clinic"))}
          <div class="rpt-prev"><div class="rpt-test-name">지난 클리닉 TEST 주요 오답</div><div class="rpt-prev-text">${d.prevWrong ? esc(d.prevWrong) : '<span class="rpt-placeholder">지난 클리닉 기록이 없습니다.</span>'}</div></div></div>`;
     const sec = (no, title, inner, hint) => `<div class="rpt-sec"><div class="rpt-sec-h"><span class="no serif">${no}</span><h3 class="serif">${title}</h3>${hint ? `<span class="hint">${hint}</span>` : ""}</div>${inner}</div>`;
     return `<div class="rpt ${kind}">

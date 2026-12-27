@@ -279,8 +279,9 @@ function pctBadges(r) {
   const d = r.data || {};
   const b = [];
   if (r.kind === "lesson") {
-    if (d.pre) b.push(`<span class="badge badge-green">수업 ${d.pre.correct}/${d.pre.total} · ${d.pre.pct}%</span>`);
-    if (d.post) b.push(`<span class="badge badge-blue">마무리 ${d.post.correct}/${d.post.total} · ${d.post.pct}%</span>`);
+    const sk = (t) => (t.skip === "absent" ? "미응시" : "미실시");
+    if (d.pre) b.push(d.pre.skip ? `<span class="badge badge-gray">수업 TEST ${sk(d.pre)}</span>` : `<span class="badge badge-green">수업 ${d.pre.correct}/${d.pre.total} · ${d.pre.pct}%</span>`);
+    if (d.post) b.push(d.post.skip ? `<span class="badge badge-gray">마무리 TEST ${sk(d.post)}</span>` : `<span class="badge badge-blue">마무리 ${d.post.correct}/${d.post.total} · ${d.post.pct}%</span>`);
   } else if (r.kind === "quiz" && d.quizzes) {
     const done = d.quizzes.filter((x) => x.pct != null);
     const avg = done.length ? Math.round(done.reduce((a, b) => a + b.pct, 0) / done.length) : 0;
@@ -417,7 +418,7 @@ async function loadProgress() {
     const dates = [...new Set(asc.map((r) => r.lesson_date))];
     const at = (kind, key) => dates.map((d) => {
       const r = asc.filter((x) => x.kind === kind && x.lesson_date === d && x.data?.[key]).pop();
-      return r ? r.data[key].pct : null;
+      return r && !r.data[key].skip ? r.data[key].pct : null;
     });
     new Chart(document.getElementById("progressChart"), {
       type: "line",
