@@ -118,6 +118,8 @@
       <div class="bulk">
         <button class="btn btn-main" id="bulkBtn">작성한 학생 모두 올리기</button>
         <div class="hint">'작성 중' 학생의 분석지를 한 번에 PNG로 만들어 각 학생 계정에 올립니다.</div>
+        <button class="btn btn-ghost" id="bulkSave" style="margin-top:8px;width:100%">🖼 작성한 학생 이미지 모두 저장</button>
+        <div class="hint">작성 중이거나 올린 학생의 분석지를 이 컴퓨터(휴대폰)에 PNG로 저장해요.</div>
       </div>
     </div>
 
@@ -262,6 +264,7 @@ function renderForm() {
     <textarea id="fNote" placeholder="예) 오늘 수업 집중도가 정말 좋았어! 다음 주도 이대로 가자.">${SSH.esc(d.note)}</textarea>
     <div class="form-actions">
       <button class="btn btn-main" id="uploadOne">⬆ 이 학생 올리기</button>
+      <button class="btn btn-ghost" id="saveImg">🖼 이미지로 저장</button>
       <button class="btn btn-sub" id="nextStu">다음 학생 →</button>
     </div>`;
   bindForm();
@@ -327,6 +330,12 @@ function bindForm() {
     finally { if ($("uploadOne")) { $("uploadOne").disabled = false; $("uploadOne").textContent = "⬆ 이 학생 올리기"; } }
   });
   $("nextStu").addEventListener("click", goNext);
+  $("saveImg").addEventListener("click", async () => {
+    const btn = $("saveImg"); btn.disabled = true; btn.textContent = "만드는 중...";
+    try { await saveImage(current); SSH.toast("분석지 이미지를 저장했어요."); }
+    catch (err) { SSH.toast("저장하지 못했습니다: " + err.message, true); }
+    finally { if ($("saveImg")) { $("saveImg").disabled = false; $("saveImg").textContent = "🖼 이미지로 저장"; } }
+  });
 }
 
 function goNext() {
@@ -344,6 +353,28 @@ function renderPreview() {
   sc.style.transform = `scale(${scale})`;
   box.style.height = sc.firstElementChild.offsetHeight * scale + "px";
 }
+
+/* ---------- 이미지로 저장 (선생님 컴퓨터에) ---------- */
+async function saveImage(id) {
+  const d = draftOf(id);
+  if (!d.feedback && !d.feedbackEdited) d.feedback = SSHR.buildFeedback(KIND, reportData(id));
+  const data = reportData(id);
+  const blob = await SSHR.capture(KIND, data, extras(id));
+  if (!blob) throw new Error("이미지를 만들지 못했습니다.");
+  SSH.saveBlob(blob, SSH.reportFileName($("sDate").value, stuOf(id).name, KIND));
+}
+$("bulkSave").addEventListener("click", async () => {
+  const ids = classStudents().map((s) => s.id).filter((id) => drafts[id] && drafts[id].status !== "empty");
+  if (!ids.length) { SSH.toast("작성한 학생이 없어요.", true); return; }
+  const btn = $("bulkSave"); btn.disabled = true;
+  let ok = 0;
+  for (const [i, id] of ids.entries()) {
+    btn.textContent = `저장하는 중... (${i + 1}/${ids.length})`;
+    try { await saveImage(id); ok++; await new Promise((r) => setTimeout(r, 500)); } catch (err) { SSH.toast(`${stuOf(id).name}: ${err.message}`, true); }
+  }
+  btn.disabled = false; btn.textContent = "🖼 작성한 학생 이미지 모두 저장";
+  SSH.toast(`${ok}명의 분석지 이미지를 저장했어요. 브라우저가 '여러 파일 다운로드'를 물으면 허용해 주세요.`);
+});
 
 /* ---------- 올리기 ---------- */
 async function uploadStudent(id) {

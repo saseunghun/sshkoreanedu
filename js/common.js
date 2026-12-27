@@ -74,6 +74,16 @@
   SSH.ddBadge = (due) => { const d = SSH.dday(due); return d ? `<span class="dd ${d.cls}">${d.label}</span>` : ""; };
   // 기한이 지난 뒤에 푼 것인지
   SSH.isLate = (ts, due) => !!(due && ts && SSH.kstDate(ts) > due);
+  // 파일 이름에 쓸 수 없는 글자 정리 · 이미지(Blob) 내려받기
+  SSH.fileName = (s) => String(s || "").replace(/[\\/:*?"<>|#%&'()]+/g, "").replace(/\s+/g, "_").slice(0, 80) || "file";
+  SSH.saveBlob = function (blob, name) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  };
+  SSH.reportFileName = (date, student, kind) => `${SSH.fileName(date)}_${SSH.fileName(student)}_${{ lesson: "수업분석지", clinic: "클리닉분석지", mock: "모의고사분석지", quiz: "QUIZ성적표" }[kind] || "분석지"}.png`;
+
   SSH.copyText = async function (text) {
     try { await navigator.clipboard.writeText(text); return true; } catch (e) {
       const ta = document.createElement("textarea"); ta.value = text; ta.style.cssText = "position:fixed;left:-9999px";
