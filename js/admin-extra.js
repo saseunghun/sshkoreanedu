@@ -1,8 +1,8 @@
 // 선생님 화면 추가 기능: 수업 내용 간단 정리 · QUIZ 현황 · 문항별 통계 · QUIZ 성적표
 (function () {
   const esc = SSH.esc;
-  const REVIEW_KINDS = ["lesson", "final", "clinic", "quiz"];
-  const KL = { lesson: "수업 TEST", final: "마무리 TEST", clinic: "클리닉 TEST", quiz: "자유 QUIZ" };
+  const REVIEW_KINDS = ["lesson", "final", "review", "clinic", "quiz"];
+  const KL = { lesson: "수업 TEST", final: "마무리 TEST", review: "복습 QUIZ", clinic: "클리닉 TEST", quiz: "자유 QUIZ" };
   const shortDate = (d) => (d ? `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}` : "");
   const pctClass = (p) => (p >= 80 ? "ok" : p >= 60 ? "mid" : "low");
 
@@ -22,7 +22,7 @@
     SM_TESTS = (tests || []).filter((t) => t.kind !== "concept");
     smTestOptions();
     const tname = (id) => SM_TESTS.find((t) => t.id === id)?.title || "";
-    $("smTable").innerHTML = "<tr><th>수업일</th><th>반</th><th>제목</th><th>카드</th><th>복습 QUIZ</th><th></th></tr>" +
+    $("smTable").innerHTML = "<tr><th>수업일</th><th>반</th><th>제목</th><th>카드</th><th>QUIZ</th><th></th></tr>" +
       (SM_LIST.length ? SM_LIST.map((r) => `<tr><td>${SSH.fmtDate(r.lesson_date)}</td><td>${esc(className(r.class_id))}</td><td><b>${esc(r.title)}</b>${r.is_public ? ' <span class="badge badge-blue">홍보 공개</span>' : ""}</td>
         <td>${(r.images || []).length}장</td><td class="small">${esc(tname(r.test_id)) || '<span class="muted">-</span>'}</td>
         <td><div class="row-actions"><button class="btn btn-sub btn-sm" data-smedit="${r.id}">수정</button><button class="btn btn-danger btn-sm" data-smdel="${r.id}">삭제</button></div></td></tr>`).join("")
@@ -135,8 +135,8 @@
       const nb = e.target.closest("[data-qsnotice]");
       if (nb) {
         const t = QS.tests.find((x) => x.id === nb.dataset.qsnotice);
-        window.openNoticeDraft({ students: missingOf(t.id).map((s) => s.id), title: `복습 QUIZ를 풀어 주세요! (${shortDate(t.test_date)})`,
-          body: `'${t.title}' 복습 QUIZ를 아직 풀지 않았어요.${t.due_date ? ` 기한은 ${shortDate(t.due_date)}까지예요.` : ""} 틀린 문제부터 차근차근 풀어 봐요! 💪`,
+        window.openNoticeDraft({ students: missingOf(t.id).map((s) => s.id), title: `QUIZ를 풀어 주세요! (${shortDate(t.test_date)})`,
+          body: `'${t.title}' QUIZ를 아직 풀지 않았어요.${t.due_date ? ` 기한은 ${shortDate(t.due_date)}까지예요.` : ""} 틀린 문제부터 차근차근 풀어 봐요! 💪`,
           link: `quiz:${t.id}`, end: t.due_date && t.due_date >= SSH.today() ? t.due_date : SSH.addDays(SSH.today(), 7) });
       }
     });
@@ -177,7 +177,7 @@
       SSH.sb.from("tests").select("*").order("test_date", { ascending: true }).limit(500),
       sids.length ? SSH.sb.from("quiz_attempts").select("*").in("student_id", sids).order("created_at", { ascending: true }).limit(10000) : { data: [] },
     ]);
-    QS.tests = (tests || []).filter((t) => REVIEW_KINDS.includes(t.kind) && t.class_id === cls && t.test_date >= from && t.test_date <= to);
+    QS.tests = (tests || []).filter((t) => REVIEW_KINDS.includes(t.kind) && (t.questions || []).length && t.class_id === cls && t.test_date >= from && t.test_date <= to);
     QS.concept = (tests || []).filter((t) => t.kind === "concept").sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
     QS.att = att || [];
     QS.cur = null; $("qsPreviewBox").hidden = true; $("qsItemCard").hidden = true;
@@ -190,7 +190,7 @@
   function qsTable() {
     const T = QS.tests;
     if (!QS.students.length) { $("qsTable").innerHTML = '<tr><td class="muted">이 반에 학생이 없습니다.</td></tr>'; return; }
-    if (!T.length) { $("qsTable").innerHTML = '<tr><td class="muted">이 기간에 이 반의 복습 QUIZ가 없습니다. 기간을 넓혀 보세요.</td></tr>'; return; }
+    if (!T.length) { $("qsTable").innerHTML = '<tr><td class="muted">이 기간에 이 반의 QUIZ가 없습니다. 기간을 넓혀 보세요.</td></tr>'; return; }
     const head = `<tr><th>학생</th>${T.map((t) => `<th><div class="qs-head" data-qsh="${t.id}" title="문항별 통계 보기">${shortDate(t.test_date)}<br>${esc(t.title)}</div>${t.due_date ? `<div style="margin-top:3px">${SSH.ddBadge(t.due_date)}</div>` : ""}</th>`).join("")}<th>응시율</th></tr>`;
     const rows = QS.students.map((s) => {
       let done = 0;
@@ -211,9 +211,9 @@
 
   function missingText(t) {
     const miss = missingOf(t.id).map((s) => s.name);
-    return `[사승훈T 국어] ${shortDate(t.test_date)} '${t.title}' 복습 QUIZ를 아직 풀지 않은 학생이 있어요.\n` +
+    return `[사승훈T 국어] ${shortDate(t.test_date)} '${t.title}' QUIZ를 아직 풀지 않은 학생이 있어요.\n` +
       `${miss.join(", ")}\n` +
-      `sshkoreanedu.vercel.app 에 로그인해서 '복습 QUIZ'를 꼭 풀어 주세요! (틀린 문제부터 → 전체 문제 순서로)`;
+      `sshkoreanedu.vercel.app 에 로그인해서 '✏️ QUIZ'를 꼭 풀어 주세요! (틀린 문제부터 → 전체 문제 순서로)`;
   }
   async function qsCopyMissing(tid) {
     const t = QS.tests.find((x) => x.id === tid); if (!t) return;
@@ -304,10 +304,10 @@
     const rate = qz.length ? Math.round((done.length / qz.length) * 100) : 0;
     const avg = done.length ? Math.round(done.reduce((a, b) => a + b.pct, 0) / done.length) : 0;
     const L = [];
-    if (!qz.length) L.push("이 기간에는 반 복습 QUIZ가 없었어요.");
-    else if (rate === 100) L.push(`이번 기간 복습 QUIZ를 하나도 빠짐없이 모두 풀었어요. 꾸준함이 정말 훌륭해요!`);
-    else if (rate >= 70) L.push(`복습 QUIZ ${qz.length}개 중 ${done.length}개를 풀었어요. 남은 QUIZ도 꼭 풀어서 빈틈을 채워 봐요.`);
-    else L.push(`복습 QUIZ 응시율이 ${rate}%예요. 수업 뒤 바로 복습 QUIZ를 푸는 습관을 함께 만들어 봐요.`);
+    if (!qz.length) L.push("이 기간에는 반 QUIZ가 없었어요.");
+    else if (rate === 100) L.push(`이번 기간 QUIZ를 하나도 빠짐없이 모두 풀었어요. 꾸준함이 정말 훌륭해요!`);
+    else if (rate >= 70) L.push(`QUIZ ${qz.length}개 중 ${done.length}개를 풀었어요. 남은 QUIZ도 꼭 풀어서 빈틈을 채워 봐요.`);
+    else L.push(`QUIZ 응시율이 ${rate}%예요. 수업 뒤 바로 QUIZ를 푸는 습관을 함께 만들어 봐요.`);
     if (done.length) L.push(avg >= 85 ? `평균 정답률 ${avg}%로 수업 내용을 탄탄하게 기억하고 있어요.` : avg >= 65 ? `평균 정답률은 ${avg}%예요. 틀린 문제는 해설을 보고 한 번 더 풀어 보세요.` : `평균 정답률이 ${avg}%라 개념 복습이 더 필요해요. 틀린 문제부터 다시 풀어 봐요.`);
     if (d.wrongs.length) L.push(`특히 '${d.wrongs[0].q.slice(0, 24)}' 같은 문제는 다시 한 번 꼭 확인해요.`);
     const weak = d.cats.filter((c) => c.n && c.pct < 70).map((c) => c.name);
@@ -446,7 +446,7 @@
   /* =================== 공지 관리 =================== */
   let NT = [], NT_SCOPE = "all", NT_TPL = [], NT_SEL = new Set();
   const SCOPE_L = { all: "전체 공지", class: "반별 공지", student: "개별 공지" };
-  const PAGE_LINKS = [["page:quiz", "복습 QUIZ 메뉴"], ["page:concept", "국어 개념 CHECK QUIZ"], ["page:summary", "수업 내용 간단 정리"], ["page:reports", "TEST 결과 & 피드백"], ["page:materials", "수업 자료 · 영상"], ["page:grape", "포도알"], ["page:curriculum", "수업 커리큘럼 일정"], ["page:news", "입시 · 학교 뉴스"], ["page:feedback", "건의함"]];
+  const PAGE_LINKS = [["page:quiz", "QUIZ 메뉴"], ["page:concept", "국어 개념 CHECK QUIZ"], ["page:summary", "수업 내용 간단 정리"], ["page:reports", "TEST 결과 & 피드백"], ["page:materials", "수업 자료 · 영상"], ["page:grape", "포도알"], ["page:curriculum", "수업 커리큘럼 일정"], ["page:news", "입시 · 학교 뉴스"], ["page:feedback", "건의함"]];
   async function ntLoad() {
     if (!$("ntClass").options.length) {
       $("ntClass").innerHTML = CLASSES.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join("");
@@ -554,7 +554,7 @@
       const row = { scope: NT_SCOPE, class_id: NT_SCOPE === "class" ? $("ntClass").value : null, title, body: $("ntBody").value.trim(), pinned: $("ntPin").checked,
         start_date: $("ntStart").value || SSH.today(), end_date: $("ntEnd").value || null,
         link_kind: lk ? lk.split(":")[0] : null, link_target: lk ? lk.slice(lk.indexOf(":") + 1) : null,
-        link_label: lk ? (lk.startsWith("quiz:") ? "복습 QUIZ 풀기" : lkOpt.textContent.replace(/^메뉴: /, "") + " 바로가기") : null };
+        link_label: lk ? (lk.startsWith("quiz:") ? "QUIZ 풀기" : lkOpt.textContent.replace(/^메뉴: /, "") + " 바로가기") : null };
       $("ntSave").disabled = true;
       const id = $("ntId").value;
       const res = id ? await SSH.sb.from("notices").update(row).eq("id", id).select().single() : await SSH.sb.from("notices").insert(row).select().single();

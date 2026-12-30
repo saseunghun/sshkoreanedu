@@ -40,7 +40,7 @@
       <button data-page="news">📰 입시 · 학교 뉴스</button>
       <button data-page="timetable">🗓️ 시간표 · 학교 목록</button>
       <button data-page="feedback">💬 건의함 <span class="nav-dot" id="fbDot" hidden>0</span></button>
-      <button data-page="quiz">✏️ QUIZ 관리 (복습·개념)</button>
+      <button data-page="quiz">✏️ QUIZ 관리</button>
       <button data-page="qstat">📊 QUIZ 현황 · 성적표</button>
       <button data-page="grape">🍇 포도알 · 상품</button>
       <button data-page="materials">📚 수업 자료 · 영상</button>
@@ -179,22 +179,27 @@
 
     <!-- 복습 QUIZ 관리 -->
     <section data-section="quiz" hidden>
-      <h1 class="page-title">복습 QUIZ 관리</h1>
+      <h1 class="page-title">QUIZ 관리</h1>
       <p class="page-desc">한글 파일의 문제를 복사해 붙여넣으면 자동으로 QUIZ가 됩니다. 분석지 작성에서 학생별 '틀린 문항 번호'를 넣으면 학생은 틀린 문제부터 풀게 됩니다.</p>
       <div class="card">
         <form id="quizForm">
           <input type="hidden" id="qId">
           <div class="inline-form">
-            <div><label>종류</label><select id="qKind"><option value="lesson">수업 TEST</option><option value="final">마무리 TEST</option><option value="clinic">클리닉 TEST</option><option value="quiz">자유 QUIZ (홍보용 등)</option><option value="concept">국어 개념 CHECK QUIZ</option></select></div>
+            <div><label>종류</label><select id="qKind"><option value="lesson">수업 TEST</option><option value="final">마무리 TEST</option><option value="review">복습 QUIZ (마무리 TEST 변형)</option><option value="clinic">클리닉 TEST</option><option value="quiz">자유 QUIZ (홍보용 등)</option><option value="concept">국어 개념 CHECK QUIZ</option></select></div>
             <div><label>반</label><select id="qClass"></select></div>
             <div><label>날짜</label><input id="qDate" type="date" required></div>
             <div id="qDueWrap"><label>풀이 기한 <span class="muted">(지나도 풀 수 있지만 '늦게 완료'로 표시)</span></label><input id="qDue" type="date"></div>
             <div><label>&nbsp;</label><button type="button" class="btn btn-sub" id="qAutoTitle" style="width:100%">제목 자동 채우기</button></div>
             <div class="full" id="qCatWrap" hidden><label>개념 분야 <span class="muted">(학생 화면에서 분야별로 묶여요 · 모든 재원생이 볼 수 있어요)</span></label><input id="qCat" list="qCatList" placeholder="예) 문법 개념"><datalist id="qCatList"><option value="문학 개념어"><option value="고전 어휘"><option value="한글 맞춤법"><option value="중세 국어"><option value="문법 개념"></datalist></div>
+            <div class="full" id="qReviewWrap" hidden><label>연결할 마무리 TEST <span class="muted">(학생 화면에서 그 마무리 TEST 바로 아래에 묶여 보여요)</span></label><select id="qReviewOf"></select></div>
             <div class="full"><label>제목</label><input id="qTitle" required placeholder="예) 동북고2 12월 14일 수업 TEST"></div>
+            <div class="full qpdf" id="qPdfWrap">
+              <div><label>📄 문제지 PDF <span class="muted">(선택)</span></label><input type="file" id="qPaper" accept="application/pdf"><div class="qpdf-cur" id="qPaperCur"></div></div>
+              <div><label>📝 해설지 PDF <span class="muted">(선택 · 학생이 바로 볼 수 있어요)</span></label><input type="file" id="qAnswer" accept="application/pdf"><div class="qpdf-cur" id="qAnswerCur"></div></div>
+            </div>
             <div class="full"><label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="qPublic" style="width:16px;height:16px"> 홍보 페이지(비재원생)에도 공개</label></div>
           </div>
-          <label>문제 붙여넣기</label>
+          <label>문제 붙여넣기 <span class="muted" id="qTextHint"></span></label>
           <textarea id="qText" style="min-height:240px;font-size:14px" placeholder="1. 다음 중 중세 국어의 특징으로 알맞은 것은?
 ① 보기1 ② 보기2 ③ 보기3 ④ 보기4 ⑤ 보기5
 정답: ③
@@ -965,7 +970,29 @@ $("classTable").addEventListener("click", async (e) => {
 
 /* ---------------- 복습 QUIZ 관리 ---------------- */
 let QUIZZES = [], PARSED = [];
-const QK = { lesson: "수업 TEST", final: "마무리 TEST", clinic: "클리닉 TEST", quiz: "자유 QUIZ", concept: "개념 CHECK" };
+const QK = { lesson: "수업 TEST", final: "마무리 TEST", review: "복습 QUIZ", clinic: "클리닉 TEST", quiz: "자유 QUIZ", concept: "개념 CHECK" };
+const PDF_KINDS = ["lesson", "final", "clinic"];
+let PDF_CUR = { paper: null, answer: null }, PDF_DEL = { paper: false, answer: false };
+function drawPdfCur() {
+  [["paper", "qPaperCur", "문제지"], ["answer", "qAnswerCur", "해설지"]].forEach(([k, id, lab]) => {
+    const p = PDF_CUR[k];
+    $(id).innerHTML = p && !PDF_DEL[k] ? `<span class="badge badge-green">✓ ${lab} 올라가 있음</span> <button type="button" class="btn btn-ghost btn-sm" data-pdfopen="${SSH.esc(p)}">보기</button> <button type="button" class="btn btn-danger btn-sm" data-pdfdel="${k}">빼기</button>`
+      : PDF_DEL[k] ? `<span class="muted small">저장하면 ${lab}가 빠져요.</span> <button type="button" class="btn btn-ghost btn-sm" data-pdfundo="${k}">되돌리기</button>` : "";
+  });
+}
+$("qPdfWrap").addEventListener("click", async (e) => {
+  const o = e.target.closest("[data-pdfopen]"), d = e.target.closest("[data-pdfdel]"), u = e.target.closest("[data-pdfundo]");
+  if (o) { const w = window.open("", "_blank"); const urls = await SSH.signedUrls([o.dataset.pdfopen], "materials"); if (w) w.location = urls[o.dataset.pdfopen] || "about:blank"; }
+  if (d) { PDF_DEL[d.dataset.pdfdel] = true; drawPdfCur(); }
+  if (u) { PDF_DEL[u.dataset.pdfundo] = false; drawPdfCur(); }
+});
+function fillReviewOf(sel) {
+  const cls = $("qClass").value, d = $("qDate").value || "9999";
+  const finals = QUIZZES.filter((t) => t.kind === "final" && t.class_id === cls).sort((a, b) => (a.test_date < b.test_date ? 1 : -1));
+  $("qReviewOf").innerHTML = '<option value="">연결 안 함</option>' + finals.map((t) => `<option value="${t.id}">${SSH.fmtDate(t.test_date)} · ${SSH.esc(t.title)}</option>`).join("");
+  const auto = sel !== undefined ? sel : (finals.find((t) => t.test_date <= d) || {}).id;
+  $("qReviewOf").value = auto && finals.some((t) => t.id === auto) ? auto : "";
+}
 let quizFilter = "review";
 let VPARSED = [];
 function parsedTable(list, title) {
@@ -994,12 +1021,16 @@ $("qAutoTitle").addEventListener("click", () => {
 function resetQuizForm() {
   $("qId").value = ""; $("qTitle").value = ""; $("qText").value = ""; $("qVarText").value = ""; $("qPublic").checked = false; $("qDue").value = ""; qDueTouched = false; syncDue();
   $("qPreview").innerHTML = ""; $("qWrongCard").hidden = true; $("qSave").textContent = "QUIZ 저장"; $("qCat").value = "";
+  PDF_CUR = { paper: null, answer: null }; PDF_DEL = { paper: false, answer: false }; $("qPaper").value = ""; $("qAnswer").value = ""; drawPdfCur(); syncQKind();
 }
 $("qReset").addEventListener("click", resetQuizForm);
 $("quizForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const probs = showParsed();
-  if (!PARSED.length) { SSH.toast("문제를 붙여넣어 주세요.", true); return; }
+  const kind = $("qKind").value, isPdfKind = PDF_KINDS.includes(kind);
+  const hasPdf = isPdfKind && ($("qPaper").files[0] || $("qAnswer").files[0] || (PDF_CUR.paper && !PDF_DEL.paper) || (PDF_CUR.answer && !PDF_DEL.answer));
+  if (!PARSED.length && !hasPdf) { SSH.toast(isPdfKind ? "문제를 붙여넣거나 문제지 · 해설지 PDF를 올려 주세요." : "문제를 붙여넣어 주세요.", true); return; }
+  if (isPdfKind && ($("qPaper").files[0] || $("qAnswer").files[0]) && !$("qClass").value) { SSH.toast("PDF를 올리려면 반을 골라 주세요.", true); return; }
   if (probs.length && !confirm("확인이 필요한 문제가 있습니다. 그래도 저장할까요?")) return;
   const isC = $("qKind").value === "concept";
   const old = QUIZZES.find((x) => x.id === $("qId").value);
@@ -1007,11 +1038,32 @@ $("quizForm").addEventListener("submit", async (e) => {
   if (isC && !$("qCat").value.trim()) { SSH.toast("개념 분야를 입력해 주세요. (예: 문법 개념)", true); return; }
   const row = { kind: $("qKind").value, class_id: isC ? null : $("qClass").value || null, category: isC ? $("qCat").value.trim() : null, test_date: $("qDate").value, due_date: isC ? null : ($("qDue").value || null), title: $("qTitle").value.trim(),
     is_public: $("qPublic").checked, questions: PARSED, source_text: $("qText").value,
-    variant_questions: VPARSED, variant_source_text: $("qVarText").value };
+    variant_questions: VPARSED, variant_source_text: $("qVarText").value,
+    review_of: kind === "review" ? $("qReviewOf").value || null : null };
+  // 문제지 · 해설지 PDF
+  const oldFiles = [];
+  if (isPdfKind) {
+    for (const [k, inp] of [["paper", "qPaper"], ["answer", "qAnswer"]]) {
+      const f = $(inp).files[0], col = k + "_path";
+      if (f) {
+        if (f.size > 30 * 1024 * 1024) { SSH.toast("PDF는 30MB까지 올릴 수 있어요.", true); return; }
+        const path = `${$("qClass").value}/test/${Date.now()}_${k}.pdf`;
+        const up = await SSH.sb.storage.from("materials").upload(path, f, { contentType: "application/pdf" });
+        if (up.error) { SSH.toast("PDF를 올리지 못했습니다: " + up.error.message, true); return; }
+        row[col] = path; if (PDF_CUR[k]) oldFiles.push(PDF_CUR[k]);
+      } else if (PDF_DEL[k]) { row[col] = null; if (PDF_CUR[k]) oldFiles.push(PDF_CUR[k]); }
+    }
+  } else if (PDF_CUR.paper || PDF_CUR.answer) {
+    row.paper_path = null; row.answer_path = null; [PDF_CUR.paper, PDF_CUR.answer].forEach((p) => p && oldFiles.push(p));
+  }
   const id = $("qId").value;
   const res = id ? await SSH.sb.from("tests").update(row).eq("id", id).select().single() : await SSH.sb.from("tests").insert(row).select().single();
   if (res.error) { SSH.toast("저장하지 못했습니다: " + res.error.message, true); return; }
-  SSH.toast(`${PARSED.length}문항${VPARSED.length ? ` + 변형 ${VPARSED.length}문항` : ""} QUIZ를 저장했습니다.`);
+  if (oldFiles.length) await SSH.sb.storage.from("materials").remove(oldFiles);
+  PDF_CUR = { paper: res.data.paper_path || null, answer: res.data.answer_path || null }; PDF_DEL = { paper: false, answer: false };
+  $("qPaper").value = ""; $("qAnswer").value = ""; drawPdfCur();
+  const pdfN = [res.data.paper_path && "문제지", res.data.answer_path && "해설지"].filter(Boolean);
+  SSH.toast(`${PARSED.length ? `${PARSED.length}문항${VPARSED.length ? ` + 변형 ${VPARSED.length}문항` : ""} ` : ""}${pdfN.length ? `(${pdfN.join(" · ")} PDF 포함) ` : ""}저장했습니다.`);
   $("qId").value = res.data.id; $("qSave").textContent = "수정 내용 저장";
   loadQuizzes(); showWrongEditor(res.data);
 });
@@ -1026,33 +1078,46 @@ async function loadQuizzes() {
   const solved = {}; (att || []).forEach((a) => ((solved[a.test_id] = solved[a.test_id] || new Set()).add(a.student_id)));
   $("quizTable").innerHTML = "<tr><th>날짜</th><th>종류</th><th>반</th><th>제목</th><th>기한</th><th>문항</th><th>푼 학생</th><th></th></tr>" +
     (shown.length ? shown.map((t) => `<tr><td>${SSH.fmtDate(t.test_date)}</td><td>${QK[t.kind]}</td><td>${t.kind === "concept" ? `<span class="badge badge-blue">${SSH.esc(t.category || "")}</span>` : t.class_id ? SSH.esc(className(t.class_id)) : "-"}</td>
-      <td>${SSH.esc(t.title)} ${t.is_public ? '<span class="badge badge-gold">홍보 공개</span>' : ""}</td><td class="small">${t.due_date ? `${SSH.fmtDate(t.due_date)} ${SSH.ddBadge(t.due_date)}` : '<span class="muted">-</span>'}</td><td>${(t.questions || []).length}${(t.variant_questions || []).length ? ` <span class="muted small">+변형 ${(t.variant_questions || []).length}</span>` : ""}</td><td>${solved[t.id]?.size || 0}명</td>
-      <td><div class="row-actions"><button class="btn btn-sub btn-sm" data-qedit="${t.id}">수정</button><button class="btn btn-ghost btn-sm" data-qtry="${t.id}">풀어보기</button><button class="btn btn-danger btn-sm" data-qdel="${t.id}">삭제</button></div></td></tr>`).join("")
+      <td>${SSH.esc(t.title)} ${t.is_public ? '<span class="badge badge-gold">홍보 공개</span>' : ""}${t.paper_path ? ' <span class="badge badge-blue">📄 문제지</span>' : ""}${t.answer_path ? ' <span class="badge badge-blue">📝 해설지</span>' : ""}${t.kind === "review" && t.review_of ? `<div class="muted small">↳ ${SSH.esc((QUIZZES.find((x) => x.id === t.review_of) || {}).title || "")}</div>` : ""}</td><td class="small">${t.due_date ? `${SSH.fmtDate(t.due_date)} ${SSH.ddBadge(t.due_date)}` : '<span class="muted">-</span>'}</td><td>${(t.questions || []).length}${(t.variant_questions || []).length ? ` <span class="muted small">+변형 ${(t.variant_questions || []).length}</span>` : ""}</td><td>${solved[t.id]?.size || 0}명</td>
+      <td><div class="row-actions"><button class="btn btn-sub btn-sm" data-qedit="${t.id}">수정</button>${(t.questions || []).length ? `<button class="btn btn-ghost btn-sm" data-qtry="${t.id}">풀어보기</button>` : ""}<button class="btn btn-danger btn-sm" data-qdel="${t.id}">삭제</button></div></td></tr>`).join("")
       : '<tr><td colspan="8" class="muted">등록된 QUIZ가 없습니다.</td></tr>');
 }
 $("quizFilter").addEventListener("click", (e) => {
   const c = e.target.closest(".chip"); if (!c) return;
   quizFilter = c.dataset.f; document.querySelectorAll("#quizFilter .chip").forEach((x) => x.classList.toggle("active", x === c)); loadQuizzes();
 });
-function syncQKind() { const c = $("qKind").value === "concept"; $("qCatWrap").hidden = !c; $("qClass").disabled = c; $("qDueWrap").hidden = c; }
+function syncQKind() {
+  const k = $("qKind").value, c = k === "concept";
+  $("qCatWrap").hidden = !c; $("qClass").disabled = c; $("qDueWrap").hidden = c;
+  $("qPdfWrap").hidden = !PDF_KINDS.includes(k);
+  $("qReviewWrap").hidden = k !== "review"; if (k === "review" && !$("qReviewOf").options.length) fillReviewOf();
+  $("qTextHint").textContent = PDF_KINDS.includes(k) ? "(PDF만 올리고 QUIZ 문제는 비워 둬도 돼요)" : "";
+}
+$("qClass").addEventListener("change", () => { if ($("qKind").value === "review") fillReviewOf(); });
+$("qDate").addEventListener("change", () => { if ($("qKind").value === "review" && !$("qId").value) fillReviewOf(); });
 let qDueTouched = false;
 function syncDue() { if (!qDueTouched && $("qDate").value) $("qDue").value = SSH.addDays($("qDate").value, 6); }
 $("qDate").addEventListener("change", syncDue);
 $("qDue").addEventListener("input", () => (qDueTouched = true));
-$("qKind").addEventListener("change", syncQKind);
+$("qKind").addEventListener("change", () => { if ($("qKind").value === "review") fillReviewOf(); syncQKind(); });
 $("quizTable").addEventListener("click", async (e) => {
   const ed = e.target.closest("[data-qedit]"), tr = e.target.closest("[data-qtry]"), del = e.target.closest("[data-qdel]");
   if (ed) {
     const t = QUIZZES.find((x) => x.id === ed.dataset.qedit);
     $("qId").value = t.id; $("qKind").value = t.kind; $("qClass").value = t.class_id || ""; $("qDate").value = t.test_date; $("qDue").value = t.due_date || ""; qDueTouched = true;
-    $("qTitle").value = t.title; $("qPublic").checked = t.is_public; $("qCat").value = t.category || ""; syncQKind();
+    $("qTitle").value = t.title; $("qPublic").checked = t.is_public; $("qCat").value = t.category || "";
+    PDF_CUR = { paper: t.paper_path || null, answer: t.answer_path || null }; PDF_DEL = { paper: false, answer: false }; $("qPaper").value = ""; $("qAnswer").value = ""; drawPdfCur();
+    if (t.kind === "review") fillReviewOf(t.review_of || ""); syncQKind();
     $("qText").value = t.source_text || SSHQ.toText(t.questions || []); $("qVarText").value = t.variant_source_text || SSHQ.toText(t.variant_questions || []);
     $("qSave").textContent = "수정 내용 저장"; showParsed(); showWrongEditor(t);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
   if (tr) { const t = QUIZZES.find((x) => x.id === tr.dataset.qtry); SSHQ.run({ title: t.title, questions: t.questions || [], mode: "all" }); }
   if (del && confirm("이 QUIZ를 삭제할까요? 학생별 틀린 번호 기록도 함께 지워집니다.")) {
-    await SSH.sb.from("tests").delete().eq("id", del.dataset.qdel); resetQuizForm(); loadQuizzes();
+    const t = QUIZZES.find((x) => x.id === del.dataset.qdel);
+    await SSH.sb.from("tests").delete().eq("id", del.dataset.qdel);
+    const files = [t?.paper_path, t?.answer_path].filter(Boolean); if (files.length) await SSH.sb.storage.from("materials").remove(files);
+    resetQuizForm(); loadQuizzes();
   }
 });
 async function showWrongEditor(t) {
